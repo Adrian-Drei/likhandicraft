@@ -1,11 +1,39 @@
 <script setup lang="ts">
 import { products } from '~/data/products'
+import { productPath, siteName, siteUrl } from '~/data/site'
 
 const route = useRoute()
 const product = products.find(item => item.slug === route.params.slug)
 if (!product) throw createError({ statusCode: 404, statusMessage: 'Product not found', fatal: true })
 
-useStoreSeo(product.name + ' | Likhandicraft', product.description, '/products/' + product.slug, product.images[0]?.src, product.images[0]?.alt)
+const path = productPath(product.slug)
+const primaryImage = product.images[0]
+const structuredData: Record<string, unknown>[] = [{
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Shop Products', item: siteUrl + '/#shop' },
+    { '@type': 'ListItem', position: 2, name: product.name, item: siteUrl + path },
+  ],
+}]
+
+if (product.pricePhp !== undefined) {
+  structuredData.push({
+    '@type': 'Product',
+    name: product.name,
+    description: product.description,
+    image: product.images.map(photo => siteUrl + photo.src),
+    brand: { '@type': 'Brand', name: siteName },
+    offers: { '@type': 'Offer', url: siteUrl + path, price: product.pricePhp, priceCurrency: 'PHP' },
+  })
+}
+
+useStoreSeo({
+  title: product.name + ' | ' + siteName,
+  description: product.seoDescription,
+  path,
+  image: primaryImage.width >= 600 && primaryImage.height >= 315 ? primaryImage : undefined,
+  structuredData,
+})
 const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })
 </script>
 
@@ -14,7 +42,9 @@ const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP
     <nav aria-label="Breadcrumb" class="breadcrumb"><NuxtLink to="/#shop">Shop Products</NuxtLink><span aria-hidden="true"> / </span><span aria-current="page">{{ product.name }}</span></nav>
     <div class="product-detail">
       <figure>
-        <img v-for="photo in product.images" :key="photo.src" :src="photo.src" :alt="photo.alt" width="640" height="300">
+        <img v-for="(photo, index) in product.images" :key="photo.src" :src="photo.src" :alt="photo.alt"
+          :width="photo.width" :height="photo.height" :loading="index === 0 ? 'eager' : 'lazy'"
+          :fetchpriority="index === 0 ? 'high' : undefined">
         <figcaption class="sample-note">Sample imagery for illustration.</figcaption>
       </figure>
       <div>

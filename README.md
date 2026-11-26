@@ -17,7 +17,9 @@ Copy `.env.example` to `.env` if you want to enable inquiries locally.
 
 Edit `data/products.ts` to update product names, descriptions, categories, customization options, and inquiry types. Keep published slugs stable. The catalog, detail pages, and prerender route list use this file. Add `pricePhp` as a number only after a price is confirmed.
 
-Place photos in `public/images` and update each product's `images` entries with descriptive alt text. The current photos are individual sample crops from the supplied mockup. Replace the hero, all seven product images, and both service photos with final brand imagery. Update the hero and service image references in `pages/index.vue` and the default social preview in `composables/useStoreSeo.ts` if filenames change. Remove the sample-image notices once you have replaced the assets.
+Place photos in `public/images` and update each product's `images` entries with descriptive alt text and pixel dimensions. The current product photos are sample crops from the supplied mockup. Replace the hero, all seven product images, and both service photos with final brand imagery. Update the hero and service image references in `pages/index.vue` if filenames change. Remove the sample-image notices once you have replaced the assets.
+
+The default share image is `public/images/likhandicraft-og.jpg`. Update its details in `data/site.ts` when replacing it. Product pages use their first photo for sharing when it is at least 600 × 315 pixels. Static generation creates `sitemap.xml` and `robots.txt` using the production domain and catalog routes.
 
 ## Inquiry destination
 

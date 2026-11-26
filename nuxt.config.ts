@@ -1,4 +1,4 @@
-import { products } from './data/products'
+import { storefrontPaths } from './data/site'
 
 export default defineNuxtConfig({
   modules: ['@nuxtjs/tailwindcss'],
@@ -6,7 +6,7 @@ export default defineNuxtConfig({
   runtimeConfig: { public: { inquiryDestination: '' } },
   nitro: {
     prerender: {
-      routes: ['/', ...products.map(product => '/products/' + product.slug)],
+      routes: [...storefrontPaths, '/robots.txt', '/sitemap.xml'],
       failOnError: true,
     },
   },

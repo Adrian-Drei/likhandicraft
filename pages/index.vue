@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { filters, products, type Category } from '~/data/products'
+import { productPath, siteName, siteUrl } from '~/data/site'
 
-useStoreSeo(
-  'Likhandicraft | Custom 3D Printing in the Philippines',
-  'Browse Filipino-made custom 3D printed gifts, clickers, wedding favors and business displays from Likhandicraft.',
-  '/',
-)
+useStoreSeo({
+  title: 'Custom 3D Printing in the Philippines | ' + siteName,
+  description: 'Browse Filipino-made 3D printed keychains, wedding favors, personalized gifts, and business displays. Inquire about a custom print from Likhandicraft.',
+  path: '/',
+  structuredData: [
+    { '@type': 'WebSite', '@id': siteUrl + '/#website', name: siteName, url: siteUrl + '/', inLanguage: 'en-PH', publisher: { '@id': siteUrl + '/#organization' } },
+    { '@type': 'Organization', '@id': siteUrl + '/#organization', name: siteName, url: siteUrl + '/' },
+  ],
+})
 
 const selected = ref<Category>('All Products')
 const visible = computed(() => products.filter(product => selected.value === 'All Products' || product.categories.some(category => category === selected.value)))
@@ -19,7 +24,7 @@ const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP
     <img class="hero-photo" src="/images/hero.jpg" alt="Lavender clicker and bag tag beside a white printed place card" width="569" height="428" fetchpriority="high">
     <div class="shell hero-inner">
       <h1 id="hero-title">Your ideas,<br> printed in 3D.</h1>
-      <p>Custom 3D printing for everyday items, meaningful events, and one-of-a-kind gifts — proudly Filipino.</p>
+      <p>Custom 3D printing in the Philippines for everyday items, meaningful events, and one-of-a-kind gifts.</p>
       <div class="hero-actions">
         <a href="#shop" class="button button-primary">Shop Products</a>
         <InquiryAction type="custom" outline />
@@ -34,11 +39,11 @@ const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP
     </div>
     <p class="sr-only" role="status">{{ visible.length }} products shown</p>
     <article v-if="featured" class="feature">
-      <NuxtLink :to="'/products/' + featured.slug" :aria-label="'View ' + featured.name" class="feature-photo">
-        <img :src="featured.images[0]?.src" :alt="featured.images[0]?.alt" width="525" height="261">
+      <NuxtLink :to="productPath(featured.slug)" :aria-label="'View ' + featured.name" class="feature-photo">
+        <img :src="featured.images[0].src" :alt="featured.images[0].alt" :width="featured.images[0].width" :height="featured.images[0].height">
       </NuxtLink>
       <div class="feature-copy">
-        <h3><NuxtLink :to="'/products/' + featured.slug">{{ featured.name }}</NuxtLink></h3>
+        <h3><NuxtLink :to="productPath(featured.slug)">{{ featured.name }}</NuxtLink></h3>
         <p>{{ featured.description }}</p>
         <p v-if="featured.pricePhp !== undefined">{{ pesos.format(featured.pricePhp) }}</p>
         <InquiryAction :type="featured.inquiryType" :product="featured.name" />
@@ -46,8 +51,8 @@ const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP
     </article>
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <article v-for="product in catalog" :key="product.slug" class="product-card">
-        <NuxtLink :to="'/products/' + product.slug">
-          <img :src="product.images[0]?.src" :alt="product.images[0]?.alt" width="320" height="150" loading="lazy">
+        <NuxtLink :to="productPath(product.slug)">
+          <img :src="product.images[0].src" :alt="product.images[0].alt" :width="product.images[0].width" :height="product.images[0].height" loading="lazy">
           <div class="card-copy">
             <h3>{{ product.name }}</h3>
             <p v-if="product.pricePhp !== undefined">{{ pesos.format(product.pricePhp) }}</p>
