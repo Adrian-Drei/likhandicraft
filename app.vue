@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import '@fontsource-variable/bricolage-grotesque/wght.css'
+
 const contact = useInquiry('custom')
 </script>
 
