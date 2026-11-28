@@ -18,8 +18,8 @@ h1, h2, h3 { font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
 .skip-link:focus { transform: none; }
 .site-header { background: white; position: relative; z-index: 2; }
 .header-inner { min-height: 4.75rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.wordmark { display: inline-flex; align-items: center; gap: .5rem; font-size: clamp(1.25rem, 4.7vw, 2.1rem); line-height: 1; letter-spacing: -.055em; font-weight: 850; }
-.wordmark img { flex: none; }
+.wordmark { display: inline-block; width: clamp(9rem, 28vw, 13rem); }
+.wordmark img { width: 100%; height: auto; }
 .primary-nav { display: flex; gap: clamp(1.1rem, 3vw, 2.75rem); align-items: center; font-weight: 650; }
 .primary-nav a:hover, .site-footer a:hover, .breadcrumb a:hover { color: var(--purple); text-decoration: underline; }
 .menu-toggle { display: none; }
@@ -68,7 +68,7 @@ h1, h2, h3 { font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
 .service h2 { font-size: clamp(1.7rem, 3.5vw, 2.6rem); }
 .service p:not(.inquiry-status) { margin: .55rem 0 1rem; line-height: 1.4; }
 .site-footer { background: #faf5ff; border-top: 1px solid var(--border); padding: 1.4rem 0; font-weight: 650; }
-.site-footer .wordmark { font-size: 1.45rem; }
+.site-footer .wordmark { width: 10rem; }
 .product-page { padding-block: 1.5rem 3rem; }
 .breadcrumb { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: 1.5rem; }
 .breadcrumb a { color: var(--purple); font-weight: 700; }
@@ -84,7 +84,6 @@ h1, h2, h3 { font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
 @media (max-width: 767px) {
   .shell { width: calc(100% - 2rem); }
   .header-inner { min-height: 4rem; }
-  .wordmark img { width: 32px; }
   .menu-toggle { display: block; border: 1px solid var(--border); border-radius: .55rem; font-weight: 700; padding: .55rem .8rem; }
   .primary-nav { display: none; position: absolute; inset: 100% 0 auto; background: #fff; padding: .65rem 1rem 1rem; box-shadow: 0 8px 12px #24163818; }
   .primary-nav.is-open { display: grid; gap: .1rem; }

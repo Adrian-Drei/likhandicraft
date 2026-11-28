@@ -17,7 +17,7 @@ function dismissMenu() {
   <header class="site-header" @keydown.esc="dismissMenu">
     <div class="shell header-inner">
       <NuxtLink to="/" class="wordmark" @click="menuOpen = false">
-        <img src="/favicon.svg" alt="" width="38" height="38"> Likhandicraft
+        <img src="/likhandicraft-logo.png" alt="Likhandicraft" width="1028" height="252">
       </NuxtLink>
       <button
         ref="menuButton"
