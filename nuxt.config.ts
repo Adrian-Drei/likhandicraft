@@ -6,7 +6,7 @@ export default defineNuxtConfig({
   runtimeConfig: { public: { inquiryDestination: '' } },
   nitro: {
     prerender: {
-      routes: [...storefrontPaths, '/robots.txt', '/sitemap.xml'],
+      routes: [...storefrontPaths, '/studio/review/', '/cart/', '/checkout/', '/robots.txt', '/sitemap.xml'],
       failOnError: true,
     },
   },

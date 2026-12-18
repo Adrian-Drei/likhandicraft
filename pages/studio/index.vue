@@ -2,7 +2,7 @@
 import { studioProducts, studioPath, sampleImage } from '~/data/studio'
 
 useStoreSeo({
-  path: '/studio', title: 'Create Your Own | Likhandicraft Studio',
+  path: '/studio/', title: 'Create Your Own | Likhandicraft Studio',
   description: 'Explore 3D previews of personalized name keychains and mechanical clickers from Likhandicraft.',
   structuredData: [],
 })

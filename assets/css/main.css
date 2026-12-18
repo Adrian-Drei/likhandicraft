@@ -81,7 +81,7 @@ h1, h2, h3 { font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
 .product-detail ul { list-style: disc; padding-left: 1.3rem; margin-block: .55rem 1.3rem; }
 .order-note, .price { margin-bottom: 1rem; }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .shell { width: calc(100% - 2rem); }
   .header-inner { min-height: 4rem; }
   .menu-toggle { display: block; border: 1px solid var(--border); border-radius: .55rem; font-weight: 700; padding: .55rem .8rem; }

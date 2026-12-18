@@ -1,11 +1,32 @@
 <script setup lang="ts">
-import { studioProducts, studioPath, sampleImage, initialPreview, finishes } from '~/data/studio'
+import { studioProducts, studioPath, sampleImage, initialPreview } from '~/data/studio'
+import { quote, validation, validQuantity } from '~/data/commerce'
+import { pesos } from '~/data/rates'
+import { copyConfig } from '~/studio/storage'
 
-definePageMeta({ key: route => route.path })
+definePageMeta({ key: route => route.fullPath })
 const route = useRoute()
 const item = studioProducts.find(entry => entry.id === route.params.product)
 if (!item) throw createError({ statusCode: 404, statusMessage: 'Unknown studio product' })
-const config = reactive(initialPreview(item))
+const { ready, state, cart } = useStudioCart()
+const id = typeof route.query.edit === 'string' ? route.query.edit : item.id
+const config = ref(initialPreview(item))
+const missing = ref(false)
+watch(ready, loaded => {
+  if (!loaded) return
+  const line = cart.value.find(l => l.id === id && l.config.product === item.id)
+  if (id !== item.id && !line) {
+    missing.value = true
+    return
+  }
+  state.value.drafts[id] ??= line ? copyConfig(line.config) : config.value
+  config.value = state.value.drafts[id]!
+}, { immediate: true })
+const price = computed(() => quote(config.value))
+const error = computed(() => validation(config.value))
+function review() {
+  if (!error.value && ready.value) return navigateTo({ path: '/studio/review/', query: { draft: id } })
+}
 useStoreSeo({
   path: studioPath(item), title: item.name + ' | Likhandicraft Studio',
   description: item.description, image: sampleImage(item), structuredData: [],
@@ -14,44 +35,39 @@ useStoreSeo({
 
 <template>
   <div class="shell product-page">
-    <NuxtLink class="detail-link mb-5" to="/studio">← Likhandicraft Studio</NuxtLink>
-    <div class="customizer">
+    <NuxtLink class="detail-link mb-5" to="/studio/">← Likhandicraft Studio</NuxtLink>
+    <p v-if="missing">This item is no longer in your cart. <NuxtLink class="detail-link" to="/cart/">View cart</NuxtLink></p>
+    <div v-else-if="ready" class="customizer">
       <div class="preview">
         <ClientOnly>
-          <LazyProductViewport :item="item" :config="config" />
+          <LazyProductViewport :item="item" :config="config" @select="index => { if (config.board) config.board.selected = index }" />
           <template #fallback>Loading 3D preview…</template>
         </ClientOnly>
       </div>
       <section class="min-w-0">
         <h1 class="text-3xl">{{ item.name }}</h1>
         <p class="mt-3 mb-6">{{ item.description }}</p>
-        <fieldset>
-          <legend class="font-bold mb-3">Sample color · {{ finishes.find(f => f.color === config.color)?.name }}</legend>
-          <div class="flex gap-3">
-            <button v-for="finish in finishes" :key="finish.name" class="swatch"
-              :style="{ background: finish.color }" :aria-pressed="config.color === finish.color"
-              :aria-label="finish.name" @click="config.color = finish.color" />
-          </div>
-        </fieldset>
-        <label class="block my-6 font-bold">Sample base thickness · {{ config.depthMm }} mm
-          <input v-model.number="config.depthMm" class="block w-full mt-3 accent-purple-800"
-            type="range" :min="item.dimensions.depth - 1" :max="item.dimensions.depth + 3">
-        </label>
-        <p class="sample-note">Preview only. Full personalization and ordering are coming later.</p>
+        <NameControls v-if="config.design" v-model="config.design" v-model:color="config.color" />
+        <ClickerControls v-if="config.board" v-model="config.board" v-model:color="config.color" />
+        <p class="sample-note">Sample prices. Printed colors may vary slightly from the preview.</p>
+        <details class="mt-3">
+          <summary class="cursor-pointer font-semibold text-purple-800">Price breakdown</summary>
+          <PriceBreakdown :config="config" />
+        </details>
+        <p v-if="error" class="text-red-800 mt-3" role="status">{{ error }}</p>
         <div class="summary">
-          <strong>Sample estimate ₱{{ item.estimate }}</strong>
-          <button class="button" disabled>Continue</button>
+          <strong aria-live="polite">Estimate {{ validQuantity(price.count) ? pesos(price.subtotal) : '—' }}</strong>
+          <button class="button button-primary" :disabled="!!error" @click="review">Continue</button>
         </div>
       </section>
     </div>
+    <p v-else role="status">Loading studio…</p>
   </div>
 </template>
 
 <style scoped>
 .customizer { display: grid; grid-template-columns: 1.6fr 1fr; gap: 4%; align-items: start; }
 .preview { position: sticky; min-width: 0; top: 1rem; height: clamp(24rem, 70dvh, 42rem); background: #f6f5f8; border-radius: 1rem; z-index: 1; }
-.swatch { width: 44px; height: 44px; border-radius: 50%; }
-.swatch[aria-pressed=true] { box-shadow: 0 0 0 2px white, 0 0 0 4px var(--plum); }
 .summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; position: sticky; bottom: 0; background: white; padding: 1rem 0; margin-top: 2rem; border-top: 1px solid var(--border); }
 @media(max-width: 840px) {
   .customizer { display: block; }

@@ -1,0 +1,77 @@
+<script setup lang="ts">
+import { orderConfig, productFor, quote, validation } from '~/data/commerce'
+import { shipping, pesos } from '~/data/rates'
+
+useSeoMeta({ title: 'Checkout | Likhandicraft', robots: 'noindex' })
+const { ready, cart, subtotal } = useStudioCart()
+// Retain contact fields during in-app edits only. Never write them to design storage.
+const customer = useState('checkout-form', () => ({
+  name: '', email: '', phone: '', address: '', notes: '', delivery: shipping[0]!.id,
+}))
+const delivery = computed(() => shipping.find(option => option.id === customer.value.delivery)!)
+const total = computed(() => subtotal.value + delivery.value.fee)
+const invalid = computed(() => cart.value.some(line => validation(line.config)))
+function download() {
+  if (!cart.value.length || invalid.value) return
+  const { delivery: method, ...contact } = customer.value
+  const summary = {
+    status: 'Estimate only. No order submitted or payment taken.', currency: 'PHP', contact,
+    items: cart.value.map(({ id, config }) => ({
+      id, product: productFor(config).name, design: orderConfig(config), estimate: quote(config),
+    })),
+    subtotal: subtotal.value, delivery: { method, fee: delivery.value.fee }, total: total.value,
+  }
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(summary, null, 2)], { type: 'application/json' }))
+  link.download = 'likhandicraft-estimate.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}
+</script>
+
+<template>
+  <section class="shell py-8">
+    <NuxtLink class="detail-link mb-4" to="/cart/">← Back to cart</NuxtLink>
+    <h1 class="text-3xl">Checkout</h1>
+    <p v-if="!ready" role="status">Loading cart…</p>
+    <p v-else-if="!cart.length">Your cart is empty. <NuxtLink class="detail-link" to="/studio/">Create a design</NuxtLink></p>
+    <template v-else>
+      <p class="my-4">Sample prices only. Online ordering and payment are unavailable.</p>
+      <form class="grid md:grid-cols-2 gap-10 items-start" @submit.prevent="download">
+        <div class="space-y-5 min-w-0">
+          <h2 class="text-2xl">Delivery details</h2>
+          <label>Full name<input v-model.trim="customer.name" autocomplete="name" required pattern=".*\S.*"></label>
+          <label>Email<input v-model.trim="customer.email" type="email" autocomplete="email" required></label>
+          <label>Phone number<input v-model.trim="customer.phone" type="tel" autocomplete="tel" required pattern=".*[0-9].*"></label>
+          <label>Delivery address<textarea v-model="customer.address" rows="3" autocomplete="street-address" required placeholder="Street, barangay, city, province and postal code" /></label>
+          <label>Order notes (optional)<textarea v-model="customer.notes" rows="2" /></label>
+          <fieldset>
+            <legend class="font-bold mb-3">Shipping method</legend>
+            <label v-for="option in shipping" :key="option.id" class="flex gap-3 mb-3 items-center">
+              <input v-model="customer.delivery" type="radio" name="delivery" :value="option.id" class="w-5 h-5 accent-purple-800">
+              {{ option.name }} · {{ pesos(option.fee) }}
+            </label>
+          </fieldset>
+          <label>Payment method<select disabled><option>Payment unavailable</option></select></label>
+        </div>
+        <div class="min-w-0 border rounded-2xl p-5">
+          <h2 class="text-2xl">Order summary</h2>
+          <CartItem v-for="line in cart" :key="line.id" :line="line" />
+          <dl class="my-5 space-y-2" aria-live="polite">
+            <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ pesos(subtotal) }}</dd></div>
+            <div class="flex justify-between"><dt>Shipping</dt><dd>{{ pesos(delivery.fee) }}</dd></div>
+            <div class="flex justify-between font-bold text-lg"><dt>Estimated total</dt><dd>{{ pesos(total) }}</dd></div>
+          </dl>
+          <p v-if="invalid" role="alert">Please edit the invalid designs in your cart.</p>
+          <button class="button button-primary w-full" :disabled="invalid">Download order summary</button>
+          <p class="sample-note">The JSON file includes your contact details and customizations. It stays on your device. Downloading it does not submit an order.</p>
+        </div>
+      </form>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+label:not(.flex) { display: block; font-weight: 650; }
+input:not([type=radio]), textarea, select { display: block; width: 100%; margin-top: .4rem; padding: .65rem; border: 1px solid #c7bcd2; border-radius: .6rem; font-weight: normal; }
+</style>

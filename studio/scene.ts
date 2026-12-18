@@ -1,10 +1,10 @@
 import {
   Box3, DirectionalLight, HemisphereLight, Mesh, PerspectiveCamera, PlaneGeometry,
-  Scene, ShadowMaterial, Vector3, WebGLRenderer, PCFSoftShadowMap, Spherical,
+  Scene, ShadowMaterial, Vector3, WebGLRenderer, PCFSoftShadowMap, Spherical, Raycaster, Vector2,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { buildSample, disposeModel } from './models'
-import type { StudioProduct } from '~/data/studio'
+import type { PreviewConfig, StudioProduct } from '~/data/studio'
 
 const directions = {
   Perspective: [1, 2.6, 2], Top: [0, 1, .0001], Front: [0, 0, 1], Side: [1, 0, 0],
@@ -28,7 +28,7 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
   const sun = new DirectionalLight(0xfff7ef, 2.25)
   sun.position.set(-45, 80, 45)
   sun.castShadow = true
-  Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50 })
+  Object.assign(sun.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65 })
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(1024, 1024)
   sun.shadow.normalBias = .08
@@ -40,6 +40,8 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
   let sample: Awaited<ReturnType<typeof buildSample>> | undefined
   let revision = 0
   let radius = 32
+  let faceHeight = 26
+  const caseSize = new Vector3()
   let distance = 100
   let frame = 0
   let last = 0
@@ -51,6 +53,13 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
     frame = 0
     if (transition && !transition(time)) transition = undefined
     controls.update(Math.min(.05, (time - last) / 1000))
+    if (item.id === 'clicker' && sample && !transition) {
+      const fitDistance = caseDistance(camera.position)
+      if (Math.abs(fitDistance - distance) > .01) {
+        camera.position.setLength(Math.max(controls.minDistance, camera.position.length() * fitDistance / distance))
+        distance = fitDistance
+      }
+    }
     last = time
     floor.visible = camera.position.y > floor.position.y
     renderer.render(scene, camera)
@@ -59,26 +68,71 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
   controls.addEventListener('change', invalidate)
   controls.addEventListener('start', () => { transition = undefined })
 
+  // Project all eight case corners into the desired view, including their depth.
+  function caseDistance(direction: Vector3) {
+    const normal = direction.clone().normalize()
+    const right = new Vector3().crossVectors(camera.up, normal).normalize()
+    const up = new Vector3().crossVectors(normal, right)
+    const tangent = Math.tan(camera.fov * Math.PI / 360)
+    let required = radius * 1.45
+    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
+      const corner = new Vector3(x, y, z).multiply(caseSize).multiplyScalar(.5)
+      const half = Math.max(Math.abs(corner.dot(right)) / camera.aspect, Math.abs(corner.dot(up)))
+      required = Math.max(required, corner.dot(normal) + half * 1.18 / tangent)
+    }
+    return required
+  }
   function fit() {
     const { clientWidth: w, clientHeight: h } = canvas
     if (!w || !h) return
     renderer.setSize(w, h, false)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
-    distance = radius * 1.22 / Math.sin(Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.min(1, camera.aspect)))
+    const tangent = Math.tan(camera.fov * Math.PI / 360)
+    distance = caseDistance(camera.position)
+    if (item.id === 'name-keychain') {
+      // Fit the long name to the canvas width while leaving room for tall initials.
+      distance = Math.max(radius * 1.85, Math.max(radius / camera.aspect, faceHeight / 2) * 1.25 / tangent)
+    }
     controls.minDistance = radius * 1.06
-    controls.maxDistance = distance * 3
+    controls.maxDistance = Math.max(distance * 3, radius * 12)
     transition = undefined
     camera.position.setLength(distance)
     invalidate()
   }
   const observer = new ResizeObserver(fit)
   observer.observe(canvas)
+  const ray = new Raycaster()
 
   return {
-    async update(depth: number, color: string) {
+    snapshot() {
+      camera.lookAt(0, 0, 0)
+      renderer.render(scene, camera)
+      const thumbnail = document.createElement('canvas')
+      thumbnail.width = Math.round(480 * Math.min(camera.aspect, 1))
+      thumbnail.height = Math.round(480 / Math.max(camera.aspect, 1))
+      thumbnail.getContext('2d')?.drawImage(canvas, 0, 0, thumbnail.width, thumbnail.height)
+      return thumbnail.toDataURL('image/webp', .85)
+    },
+    pick(clientX: number, clientY: number): number | undefined {
+      if (!sample) return
+      const rect = canvas.getBoundingClientRect()
+      ray.setFromCamera(new Vector2(
+        2 * (clientX - rect.left) / rect.width - 1,
+        1 - 2 * (clientY - rect.top) / rect.height,
+      ), camera)
+      const hit = ray.intersectObject(sample.group).find(h => !h.object.userData.previewOnly)
+      return hit?.object.userData.keyIndex
+    },
+    select(index: number) {
+      sample?.group.traverse(node => {
+        if (node.userData.previewOnly) node.visible = node.userData.selection === index
+      })
+      invalidate()
+    },
+    async update(config: PreviewConfig) {
       const token = ++revision
-      const next = await buildSample(item, depth, color)
+      const next = await buildSample(item, config)
       if (token !== revision) return disposeModel(next.group)
       if (sample) {
         scene.remove(sample.group)
@@ -87,13 +141,21 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
       sample = next
       const bounds = new Box3().setFromObject(next.group)
       bounds.getCenter(next.group.position).negate()
-      radius = bounds.getSize(new Vector3()).length() / 2
+      const size = bounds.getSize(new Vector3())
+      caseSize.copy(size)
+      const previousRadius = radius
+      const previousHeight = faceHeight
+      faceHeight = size.z
+      radius = size.length() / 2
       floor.position.y = next.group.position.y - .05
       scene.add(next.group)
-      fit()
+      if (token === 1 || Math.abs(previousRadius - radius) > 2 || Math.abs(previousHeight - faceHeight) > 2) fit()
+      else invalidate()
+      return { width: size.x, height: size.z, thin: next.thin }
     },
-    color(value: string) {
+    color(value: string, ink?: string) {
       sample?.tint.color.set(value)
+      if (ink) sample?.ink?.color.set(ink)
       invalidate()
     },
     spin(enabled: boolean) {
@@ -107,7 +169,9 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
     view(name: View) {
       const start = performance.now()
       const from = new Spherical().setFromVector3(camera.position)
-      const to = new Spherical().setFromVector3(new Vector3(...views[name]).setLength(distance))
+      const direction = new Vector3(...views[name])
+      if (item.id === 'clicker') distance = caseDistance(direction)
+      const to = new Spherical().setFromVector3(direction.setLength(distance))
       const angle = to.theta - from.theta
       const delta = Math.atan2(Math.sin(angle), Math.cos(angle))
       const instant = matchMedia('(prefers-reduced-motion: reduce)').matches
