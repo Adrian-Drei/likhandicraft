@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { filters, products, type Category } from '~/data/products'
+import { studioFor, studioPath } from '~/data/studio'
 import { productPath, siteName, siteUrl } from '~/data/site'
 
 useStoreSeo({
@@ -50,7 +51,7 @@ const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP
       </div>
     </article>
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <article v-for="product in catalog" :key="product.slug" class="product-card">
+      <article v-for="product in catalog" :key="product.slug" class="product-card flex flex-col">
         <NuxtLink :to="productPath(product.slug)">
           <img :src="product.images[0].src" :alt="product.images[0].alt" :width="product.images[0].width" :height="product.images[0].height" loading="lazy">
           <div class="card-copy">
@@ -59,6 +60,9 @@ const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP
             <span class="detail-link">View Details <span aria-hidden="true">›</span></span>
           </div>
         </NuxtLink>
+        <div v-if="studioFor(product.slug)" class="px-4 pb-4">
+          <NuxtLink class="detail-link" :to="studioPath(studioFor(product.slug)!)">Create Your Own →</NuxtLink>
+        </div>
       </article>
     </div>
     <p class="sample-note">Sample imagery for illustration.</p>

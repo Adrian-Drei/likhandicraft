@@ -28,6 +28,7 @@ function dismissMenu() {
         @click="menuOpen = !menuOpen"
       >{{ menuOpen ? 'Close' : 'Menu' }}</button>
       <nav id="primary-nav" aria-label="Main" class="primary-nav" :class="{ 'is-open': menuOpen }">
+        <NuxtLink to="/studio" class="text-purple-800 font-bold" @click="menuOpen = false">Create Your Own</NuxtLink>
         <NuxtLink v-for="link in links" :key="link.to" :to="link.to" @click="menuOpen = false">{{ link.label }}</NuxtLink>
       </nav>
     </div>

@@ -1,9 +1,10 @@
 import { products } from './products'
+import { studioPath, studioProducts } from './studio'
 
 export const siteName = 'Likhandicraft'
 export const siteUrl = 'https://likhandicraft.com'
 export const productPath = (slug: string) => '/products/' + encodeURIComponent(slug)
-export const storefrontPaths = ['/', ...products.map(product => productPath(product.slug))]
+export const storefrontPaths = ['/', '/studio', ...studioProducts.map(studioPath), ...products.map(product => productPath(product.slug))]
 
 export const socialImage = {
   src: '/images/likhandicraft-og.jpg',
