@@ -3,7 +3,7 @@
 <linearGradient id="bg" x2=".8" y2="1"><stop stop-color="#e4f3ff"/><stop offset="1" stop-color="#ece2fa"/></linearGradient>
 <linearGradient id="purple" x2=".3" y2="1"><stop stop-color="#a66ee0"/><stop offset="1" stop-color="#7c3dbb"/></linearGradient>
 <filter id="shadow" width="150%" height="180%" x="-25%" y="-30%"><feDropShadow dx="5" dy="17" stdDeviation="12" flood-color="#38165d" flood-opacity=".25"/></filter>
-</defs><rect width="800" height="380" fill="url(#bg)"/><g filter="url(#shadow)"><g transform="translate(420 188) scale(.94 .8)">
+</defs><style>#transparent:target{display:none}</style><rect id="transparent" width="800" height="380" fill="url(#bg)"/><g filter="url(#shadow)"><g transform="translate(420 188) scale(.94 .8)">
 <circle cx="-304" cy="40" r="29" fill="none" stroke="#763ab5" stroke-width="17"/>
 <rect x="-280" y="-99" width="560" height="255" rx="18" fill="#6732a5"/>
 <rect x="-280" y="-99" width="560" height="200" rx="18" fill="url(#purple)"/>
