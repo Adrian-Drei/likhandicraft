@@ -11,13 +11,19 @@ test('keychain outlines across the font library', async t => {
     server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true },
   })
   t.after(() => vite.close())
-  const { fonts, nameError } = await vite.ssrLoadModule('/data/keychain.ts')
+  const { fontFiles: fonts } = await vite.ssrLoadModule('/data/fontFiles.ts')
+  const { nameError } = await vite.ssrLoadModule('/data/keychain.ts')
   const { outlines } = await vite.ssrLoadModule('/studio/keychain.ts')
   assert.ok(nameError('   '))
   assert.ok(nameError('A'.repeat(17)))
   for (const face of fonts) {
     const buffer = await readFile('.' + face.url)
     const font = opentype.parse(Uint8Array.from(buffer).buffer)
+    for (const length of [30, 55, 84, 100]) {
+      const points = outlines(font, 'Samantha', length).base.getPoints()
+      const width = Math.max(...points.map(p => p.x)) - Math.min(...points.map(p => p.x))
+      assert.ok(Math.abs(width - length) < .1, face.name + ' at ' + length)
+    }
     for (const name of ['Samantha', 'Mia Rose', 'i', 'JOSÉ', 'O’Neil', 'W'.repeat(16)]) {
       const { base, shapes } = outlines(font, name, 68)
       const points = base.getPoints()

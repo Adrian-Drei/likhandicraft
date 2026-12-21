@@ -7,7 +7,8 @@
   },
   "scripts": {
     "dev": "nuxt dev",
-    "build": "nuxt build --preset static",
+    "build": "nuxt build",
+    "start": "node --env-file-if-exists=.env .output/server/index.mjs",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "typecheck": "nuxt typecheck"
@@ -23,6 +24,8 @@
     "@fontsource/pacifico": "^5.3.1",
     "@fontsource/poppins": "^5.3.1",
     "clipper-lib": "^6.4.2",
+    "fflate": "^0.8.4",
+    "manifold-3d": "^4.0.0",
     "nuxt": "^3.21.0",
     "opentype.js": "^1.3.4",
     "three": "^0.180.0",
@@ -32,6 +35,7 @@
   "devDependencies": {
     "@nuxtjs/tailwindcss": "^6.14.0",
     "@types/clipper-lib": "^6.4.0",
+    "@types/node": "^22.20.8",
     "@types/opentype.js": "^1.3.10",
     "@types/three": "^0.180.0",
     "typescript": "~5.9.0",

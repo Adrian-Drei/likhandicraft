@@ -23,6 +23,11 @@ const loading = ref(true)
 const failed = ref(false)
 const message = ref('')
 const dimensions = ref('')
+const showHand = ref(false)
+function toggleHand() {
+  showHand.value = !showHand.value
+  scene?.handForScale(showHand.value)
+}
 let timer: ReturnType<typeof setTimeout>
 let revision = 0
 const spinning = ref(false)
@@ -99,7 +104,7 @@ watch(() => props.config.board?.selected, index => {
 })
 watch(() => {
   const board = props.config.board
-  return [props.config.depthMm, props.config.design?.text, props.config.design?.font,
+  return [props.config.depthMm, props.config.targetLength, props.config.design?.text, props.config.design?.font,
     board?.rows, board?.columns, board?.loop, board?.keys]
 }, () => {
   clearTimeout(timer)
@@ -134,6 +139,9 @@ onBeforeUnmount(() => {
         @webglcontextlost="fallback" />
       <p v-if="loading" role="status" class="absolute inset-x-0 top-1/2">Loading 3D preview…</p>
       <p v-if="message" role="status" class="absolute bottom-14 inset-x-2 rounded bg-white text-sm text-red-800">{{ message }}</p>
+      <button v-if="config.design && !review" class="scale-toggle" :aria-pressed="showHand" @click="toggleHand">
+        Hand for scale<span v-if="showHand"> · 17 cm</span>
+      </button>
     </template>
     <div class="tools">
       <template v-if="!failed">
@@ -151,6 +159,11 @@ onBeforeUnmount(() => {
 .viewer:has(img) { display: flex; flex-direction: column; justify-content: center; }
 .expanded { position: fixed; inset: 0; z-index: 10; border-radius: 0; }
 .tools { display: flex; align-items: center; gap: .4rem; padding: .45rem; font-size: .875rem; font-weight: 650; }
+.scale-toggle { position: absolute; right: .45rem; top: .45rem; font-size: .85rem; font-weight: 650; }
+@media(max-width: 600px) {
+  .viewer:has(.scale-toggle) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .scale-toggle { position: static; grid-row: 2; justify-self: start; margin-left: .45rem; min-height: 30px; padding: .25rem .5rem; }
+}
 button, select { background: white; border-radius: .6rem; min-width: 42px; min-height: 40px; padding: .4rem .6rem; }
 button:hover, select:hover { background: var(--lavender); }
 button[aria-pressed=true] { background: var(--purple); color: white; }

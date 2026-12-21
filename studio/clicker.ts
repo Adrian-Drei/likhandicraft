@@ -1,6 +1,7 @@
 import { BackSide, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Path, Shape } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { hardware, layoutSize, motifs, type Clicker, type Key } from '~/data/clicker'
+import { plastic as makePlastic } from './materials'
 
 function roundedRectangle(x: number, width: number, height: number, radius: number, centerY = 0) {
   const shape = new Shape()
@@ -71,7 +72,7 @@ export async function clicker(group: Group, board: Clicker, depth: number, tint:
   }))
   const materials = new Map<string, MeshStandardMaterial>()
   function plastic(color: string) {
-    if (!materials.has(color)) materials.set(color, new MeshStandardMaterial({ color, roughness: .74 }))
+    if (!materials.has(color)) materials.set(color, makePlastic(color))
     return materials.get(color)!
   }
   function layer(name: string, shape: Shape, bottom: number, top: number) {
@@ -118,6 +119,7 @@ export async function clicker(group: Group, board: Clicker, depth: number, tint:
     const part = new Mesh(mechanism, plastic('#423749'))
     part.name = 'Switch'
     part.userData.purchased = true
+    part.visible = false
     part.position.y = floor + switchHeight / 2
     const top = new Mesh(cap, plastic(key.color))
     top.name = 'Keycap'

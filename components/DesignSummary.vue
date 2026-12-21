@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { activeKeys, colorName, fontName } from '~/data/commerce'
 import { motifs } from '~/data/clicker'
+import { swatch } from '~/data/filament'
 import type { PreviewConfig } from '~/data/studio'
 
 defineProps<{ config: PreviewConfig }>()
@@ -18,7 +19,7 @@ const motif = (id: string) => motifs.find(m => m.id === id)!
       <p class="font-semibold">{{ config.board.rows }} × {{ config.board.columns }} · {{ colorName(config.color) }} housing · {{ config.board.loop ? 'With keyring loop' : 'No loop' }}</p>
       <ol class="divide-y">
         <li v-for="(key, i) in activeKeys(config)" :key="key.id" class="flex items-center gap-3 py-2">
-          <span class="rounded-lg border w-8 h-8 shrink-0 grid place-items-center" :style="{ backgroundColor: key.color }">
+          <span class="rounded-lg border w-8 h-8 shrink-0 grid place-items-center" :style="{ background: swatch(key.color) }">
             <svg v-if="key.mode === 'Design'" viewBox="0 0 24 24" width="22" aria-hidden="true">
               <path :d="motif(key.motif).primary" :fill="key.ink" />
               <path :d="motif(key.motif).accent" :fill="key.accent" />

@@ -1,3 +1,4 @@
+import { colors } from './filament'
 import type { Design } from './keychain'
 
 export const layouts = [
@@ -53,13 +54,13 @@ export interface Key {
   motif: string
 }
 export function blankKey(): Key {
-  return { color: '#fff8ef', ink: '#db537b', accent: '#ffd43b', mode: 'Blank', text: '', font: 'fredoka', motif: 'flower' }
+  return { color: colors.White, ink: colors.Pink, accent: colors.Yellow, mode: 'Blank', text: '', font: 'fredoka', motif: 'flower' }
 }
 export function initialClicker() {
   return {
     rows: 1, columns: 3, selected: 0, loop: true, quantity: 1,
     keys: Array.from({ length: 9 }, (_, i) => ({
-      ...blankKey(), color: i === 1 ? '#b490e4' : '#fff8ef',
+      ...blankKey(), color: i === 1 ? colors.Purple : colors.White,
     })),
   }
 }

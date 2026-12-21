@@ -1,9 +1,20 @@
 <script setup lang="ts">
-import { attachments, fonts, maxCharacters, nameError, type Design } from '~/data/keychain'
-import { finishes } from '~/data/studio'
+import { fontFiles as fonts } from '~/data/fontFiles'
+import { attachments, maxCharacters, nameError, lengthRange, validLength, type Design } from '~/data/keychain'
+import { finishes, swatch } from '~/data/filament'
 
 const design = defineModel<Design>({ required: true })
 const color = defineModel<string>('color', { required: true })
+const length = defineModel<number>('length')
+function updateLength(event: Event) {
+  const field = event.target as HTMLInputElement
+  if (validLength(field.valueAsNumber)) length.value = field.valueAsNumber
+  else if (event.type === 'change') {
+    const value = Math.round(field.valueAsNumber)
+    if (Number.isFinite(value)) length.value = Math.max(lengthRange.min, Math.min(value, lengthRange.max))
+    field.value = String(length.value)
+  }
+}
 const palette = finishes
 const error = computed(() => nameError(design.value.text))
 onMounted(() => {
@@ -22,6 +33,16 @@ onMounted(() => {
   <input id="name" v-model="design.text" :maxlength="maxCharacters" autocomplete="off"
     :aria-invalid="!!error" aria-describedby="name-error" placeholder="Enter a name">
   <p id="name-error" role="status" class="text-red-800 text-sm">{{ error }}</p>
+  <div class="mt-5">
+    <div class="flex items-center justify-between gap-3">
+      <label for="length">Target length (mm)</label>
+      <input id="length" type="number" style="width: 5.5rem" :value="length" v-bind="lengthRange"
+        @input="updateLength" @change="updateLength">
+    </div>
+    <input v-model.number="length" type="range" aria-label="Adjust length in millimeters" v-bind="lengthRange" class="accent-purple-800">
+    <div class="flex justify-between text-xs"><span>{{ lengthRange.min }} mm</span><span>{{ lengthRange.max }} mm</span></div>
+    <p class="sample-note">Includes the loop. Short names may be smaller to keep the height within 26 mm.</p>
+  </div>
   <fieldset class="mt-5">
     <legend class="font-bold mb-2">Lettering</legend>
     <div class="grid grid-cols-2 gap-2">
@@ -35,8 +56,8 @@ onMounted(() => {
   <fieldset v-for="layer in ['Backing', 'Letters']" :key="layer" class="mt-5">
     <legend class="font-bold mb-3">{{ layer }} · {{ palette.find(p => p.color === (layer === 'Backing' ? color : design.ink))?.name }}</legend>
     <div class="flex flex-wrap gap-3">
-      <button v-for="p in palette" :key="p.name" :aria-label="p.name" class="shade"
-        :style="{ backgroundColor: p.color }" :aria-pressed="(layer === 'Backing' ? color : design.ink) === p.color"
+      <button v-for="p in palette" :key="p.name" :title="p.name" :aria-label="p.name" class="shade"
+        :style="{ background: swatch(p.color) }" :aria-pressed="(layer === 'Backing' ? color : design.ink) === p.color"
         @click="layer === 'Backing' ? color = p.color : design.ink = p.color" />
     </div>
   </fieldset>
@@ -54,7 +75,8 @@ onMounted(() => {
 </template>
 
 <style scoped>
-input, select, .font-choice { width: 100%; min-width: 0; border: 1px solid #c7bcd2; border-radius: .65rem; padding: .55rem; background: white; }
+input:not([type=range]), select, .font-choice { width: 100%; min-width: 0; border: 1px solid #c7bcd2; border-radius: .65rem; padding: .55rem; background: white; }
+input[type=range] { width: 100%; }
 input, select { display: block; margin-top: .4rem; font-weight: normal; }
 label { font-weight: 700; min-width: 0; }
 .font-choice[aria-pressed=true] { background: var(--lavender); border-color: var(--purple); color: var(--purple); }

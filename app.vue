@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@fontsource-variable/bricolage-grotesque/wght.css'
 
-const contact = useInquiry('custom')
+const contact = useInquiry()
 </script>
 
 <template>
@@ -15,7 +15,7 @@ const contact = useInquiry('custom')
       </NuxtLink>
       <nav aria-label="Footer" class="flex flex-wrap gap-x-6 gap-y-2">
         <NuxtLink to="/#shop">Shop Products</NuxtLink>
-        <NuxtLink to="/#custom-printing">Custom Printing</NuxtLink>
+        <NuxtLink to="/studio/">Create Your Own</NuxtLink>
         <a v-if="contact.href" :href="contact.href">{{ contact.contactLabel }}</a>
       </nav>
     </div>

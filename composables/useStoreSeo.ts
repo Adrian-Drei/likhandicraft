@@ -1,11 +1,10 @@
 import { siteName, siteUrl, socialImage } from '~/data/site'
-import type { StoreImage } from '~/data/products'
 
 interface StoreSeo {
   title: string
   description: string
   path: string
-  image?: StoreImage
+  image?: typeof socialImage
   structuredData: Record<string, unknown>[]
 }
 

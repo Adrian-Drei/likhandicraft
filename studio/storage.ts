@@ -1,5 +1,6 @@
 import { isConfig, validation } from '~/data/commerce'
 import type { PreviewConfig } from '~/data/studio'
+import { previousColors } from '~/data/filament'
 
 export interface CartLine {
   id: string
@@ -18,7 +19,12 @@ export function loadStudio(storage: Storage) {
   const state = emptyState()
   const raw = storage.getItem(storageKey)
   if (!raw) return state
-  const saved = JSON.parse(raw) as StudioState
+  // Replace retired preview swatches only in color fields. Keep text and other options intact.
+  const saved = JSON.parse(raw, (key, value) => {
+    if (['color', 'ink', 'accent'].includes(key) && typeof value === 'string' && Object.hasOwn(previousColors, value))
+      return previousColors[value]
+    return value
+  }) as StudioState
   for (const line of saved.cart) {
     if (!line || typeof line.id !== 'string' || !/^line-[a-z0-9-]+$/.test(line.id) ||
       !isConfig(line.config) || validation(line.config) || state.cart.some(l => l.id === line.id)) continue

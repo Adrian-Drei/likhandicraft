@@ -1,6 +1,6 @@
 # Likhandicraft
 
-A Filipino custom 3D printing storefront built with Nuxt 3, TypeScript, and Tailwind CSS. The catalog and inquiry links work on static hosting without database credentials.
+A Filipino custom 3D printing storefront built with Nuxt 3, TypeScript, and Tailwind CSS. The two-product storefront uses Nuxt server routes for order intake and admin access.
 
 ## Local setup
 
@@ -11,19 +11,15 @@ npm ci
 npm run dev
 ```
 
-Copy `.env.example` to `.env` if you want to enable inquiries locally.
+Copy `.env.example` to `.env` on a new installation. Set NUXT_ADMIN_PASSWORD to a long random value (at least 24 characters). Keep this file and the order storage outside any public static hosting. Do not commit either.
 
-## Catalog and images
+## Catalog
 
-Edit `data/products.ts` to update product names, descriptions, categories, customization options, and inquiry types. Keep published slugs stable. The catalog, detail pages, and prerender route list use this file. Add `pricePhp` as a number only after a price is confirmed.
-
-Place photos in `public/images` and update each product's `images` entries with descriptive alt text and pixel dimensions. The current product photos are sample crops from the supplied mockup. Replace the hero, all seven product images, and both service photos with final brand imagery. Update the hero and service image references in `pages/index.vue` if filenames change. Remove the sample-image notices once you have replaced the assets.
-
-The default share image is `public/images/likhandicraft-og.jpg`. Update its details in `data/site.ts` when replacing it. Product pages use their first photo for sharing when it is at least 600 × 315 pixels. Static generation creates `sitemap.xml` and `robots.txt` using the production domain and catalog routes.
+The only active products are the name keychain and mechanical clicker. Both the homepage and studio use `data/studio.ts` and `components/StudioCatalog.vue`. The previous photos are archived under `assets/retired` and are not published.
 
 ## Inquiry destination
 
-Set `NUXT_PUBLIC_INQUIRY_DESTINATION` to the real customer inquiry channel. For an email address, use a `mailto:` link. The storefront supplies the subject and message. For a messaging service, use its HTTPS conversation link and place `{message}` in the provider's prefill parameter if it supports one, such as WhatsApp's `text` parameter. Plain HTTPS conversation links also work. Leave the value blank to show inquiries as unavailable.
+Set `NUXT_PUBLIC_INQUIRY_DESTINATION` to the real customer inquiry channel. For an email address, use a `mailto:` link. The storefront supplies the subject and message. For a messaging service, use its HTTPS conversation link and place `{message}` in the provider's prefill parameter if it supports one, such as WhatsApp's `text` parameter. Plain HTTPS conversation links also work. Leave it blank to hide the contact link.
 
 The destination is public and is embedded during static generation. Regenerate the site after changing it. Check the selected channel with a real device before launch, including whether customers can attach their files there.
 
@@ -32,22 +28,30 @@ The destination is public and is embedded during static generation. Regenerate t
 ```sh
 npm run typecheck
 npm run build
-npm run generate
-npm run preview
+npm start
 ```
 
-Import the repository into Vercel and select Node.js 22 or newer. The included Vercel config generates the site and serves `.output/public`. Set the inquiry destination in the project's build environment, deploy, and attach `likhandicraft.com` as the production domain. Check the homepage and a directly opened product URL after deployment.
+Use Node 24 with persistent storage for the local server. The checkout posts to `/api/orders`. The server verifies items and recalculates the estimate before saving an unpaid order. Open `/admin/` and sign in with the server password to review customer details, change status and download one project per design. No payment or printer commands are sent. The static generate command cannot run these endpoints.
 
-The catalog uses local data. Studio checkout prepares estimates locally. Live ordering, payments, accounts, admin tools, Supabase, and uploads are future work.
+Local Node installations write order records under `.data/orders` with private permissions. Serve only through Nuxt. Back up records, restrict access to contact details, use HTTPS, and set a retention schedule. Before accepting public traffic configure rate limiting on the order endpoint.
+
+On Vercel use the Nuxt framework preset and the server build. Set NUXT_ADMIN_PASSWORD, NUXT_ORDERS_REDIS_URL and NUXT_ORDERS_REDIS_TOKEN in the deployment environment. Supply the REST endpoint and write token of a private, persistent Upstash Redis database with eviction disabled. Use separate databases per environment. Missing credentials disable orders on Vercel. Rotating the admin password invalidates access on the next request.
+
+## Manufacturing exports
+
+The admin builds 3MF files on demand, using Manifold solids and the shared outlines and design settings. Each file is one unit. Set the quantity in Bambu Studio. Open it as a project and confirm the installed P2S 0.4 mm profile, PLA slots, flush volumes and sliced toolpaths before printing. The keychain uses 0.20 mm layers, three Arachne walls and top ironing on raised text only. Review thin strokes. Clicker shells, bridge spans, supports and cross-stem clearances are prototypes. Test their fit with your actual switches. Purchased switches are excluded. Never send the test slice directly to a printer.
+
 # Name keychain preview
 
 Open `/studio/name-keychain`. Run `node --test tests/keychain.test.mjs` to check the eight fonts, backing triangulation, size and keyring opening.
 
 The picker and OpenType.js read the same Latin WOFF files from Fontsource. See `public/keychain-font-licenses.txt` for the SIL Open Font Licenses. Clipper joins overlapping strokes, expands the outline, connects separated pieces and rounds the joins. Three.js extrudes the backing and letters separately.
 
-The target length is 68 mm, with a 26 mm height cap for short names. The 16-character limit, 4.4 mm hole, 2.1 mm margin and 0.55 mm thin-stroke check are provisional. Validate nozzle settings, attachment fit and durability with test prints before accepting orders. The preview does not generate manufacturing files.
+The adjustable target is 30–100 mm including the loop, defaulting to 68 mm. Short names can finish smaller due to the 26 mm height cap. The viewport shows the actual modeled dimensions. The optional hand is a 17 cm visual reference and stays out of order data and snapshots. The 16-character limit, 4.4 mm hole, 2.1 mm margin and 0.55 mm thin-stroke check are provisional. Validate nozzle settings, attachment fit and durability with test prints before accepting orders. The preview does not generate manufacturing files.
 
-The sample price is ₱99 per tag plus ₱10 for a ball chain. Split ring and no hardware add nothing. Confirm pricing and available attachments before enabling checkout.
+Both editors use the 14 filament colors in `data/filament.ts`. Screen colors, Clear translucency and Silver sheen are approximations. Older saved designs use replacement colors from the same file. Review previously saved items before ordering.
+
+The sample price is ₱99 per tag plus ₱10 for a ball chain. Split ring and no hardware add nothing. Confirm pricing and available attachments during review.
 
 
 ## Mechanical clicker preview
@@ -66,4 +70,4 @@ All prices are examples. In `data/rates.ts`, the sample housing starts at ₱79 
 
 Nuxt state stores drafts separately from committed cart items. `studio/storage.ts` saves versioned designs and thumbnail images in local storage on this browser. If storage fills up, the app retries without thumbnails. When WebGL is unavailable, check the written configuration instead. The checkout form retains contact details in memory during navigation and clears them on refresh.
 
-Download order summary creates a local JSON estimate including the contact fields, delivery selection, product settings, and every active key with its slot ID and position. No customer data is submitted. Before taking real orders, connect an order service, validate availability and geometry, recalculate all totals on the server, and integrate shipping and payment providers.
+Download order summary creates a local JSON estimate including the contact fields, delivery selection, product settings, and every active key with its slot ID and position. Only Submit order for review sends the order and contact details to the server.

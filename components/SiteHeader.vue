@@ -4,8 +4,8 @@ const { count, storageError } = useStudioCart()
 const menuButton = ref<HTMLButtonElement>()
 const links = [
   { label: 'Shop', to: '/#shop' },
-  { label: 'Weddings & Events', to: '/#weddings-events' },
-  { label: 'Custom Printing', to: '/#custom-printing' },
+  { label: 'Name Keychain', to: '/studio/name-keychain/' },
+  { label: 'Clicker', to: '/studio/clicker/' },
 ]
 function dismissMenu() {
   if (!menuOpen.value) return

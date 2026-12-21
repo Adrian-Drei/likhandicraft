@@ -47,7 +47,7 @@ useStoreSeo({
       <section class="min-w-0">
         <h1 class="text-3xl">{{ item.name }}</h1>
         <p class="mt-3 mb-6">{{ item.description }}</p>
-        <NameControls v-if="config.design" v-model="config.design" v-model:color="config.color" />
+        <NameControls v-if="config.design" v-model="config.design" v-model:color="config.color" v-model:length="config.targetLength" />
         <ClickerControls v-if="config.board" v-model="config.board" v-model:color="config.color" />
         <p class="sample-note">Sample prices. Printed colors may vary slightly from the preview.</p>
         <details class="mt-3">

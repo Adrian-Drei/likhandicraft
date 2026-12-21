@@ -1,6 +1,7 @@
 import { layouts, motifs } from './clicker'
-import { attachments, fonts, maxCharacters, nameError } from './keychain'
-import { filament, studioProducts, type PreviewConfig } from './studio'
+import { attachments, fonts, maxCharacters, nameError, validLength } from './keychain'
+import { studioProducts, type PreviewConfig } from './studio'
+import { filament } from './filament'
 import { housingPrice, rates } from './rates'
 
 export const productFor = (config: PreviewConfig) => studioProducts.find(p => p.id === config.product)!
@@ -36,6 +37,7 @@ function colors(config: PreviewConfig) {
 export function validation(config: PreviewConfig) {
   if (!validQuantity(quantity(config))) return 'Enter a quantity from 1 to 99.'
   if (config.design && nameError(config.design.text)) return nameError(config.design.text)
+  if (config.design && !validLength(config.targetLength)) return 'Choose a length from 30 to 100 mm.'
   for (const [i, key] of activeKeys(config).entries()) {
     if (key.mode === 'Text' && (nameError(key.text) || key.text.length > 3))
       return 'Enter valid text on key ' + (i + 1) + ' or choose Blank.'
@@ -56,7 +58,7 @@ export function isConfig(value: unknown): value is PreviewConfig {
   const input = (v: unknown) => v === '' || typeof v === 'number'
   if (!hasColor(c.color) || c.depthMm !== productFor(c).dimensions.depth) return false
   const { board: b, design: d } = c
-  if (c.product === 'name-keychain') return !b && !!d && c.targetLength === productFor(c).dimensions.width &&
+  if (c.product === 'name-keychain') return !b && !!d && validLength(c.targetLength) &&
     typeof d.text === 'string' && d.text.length <= maxCharacters && hasColor(d.ink) && hasFont(d.font) &&
     attachments.some(a => a.name === d.attachment) && input(d.quantity)
   return !d && !!b && layouts.some(([r, col]) => b.rows === r && b.columns === col) &&

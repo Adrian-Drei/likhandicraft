@@ -4,6 +4,8 @@ import {
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { buildSample, disposeModel } from './models'
+import { setFinish } from './materials'
+import { scaleHand } from './hand'
 import type { PreviewConfig, StudioProduct } from '~/data/studio'
 
 const directions = {
@@ -38,6 +40,13 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
   scene.add(sun, floor, new HemisphereLight(0xffffff, 0xe5ddff, 1.85))
 
   let sample: Awaited<ReturnType<typeof buildSample>> | undefined
+  let hand: ReturnType<typeof scaleHand> | undefined
+  function positionProduct() {
+    if (!sample) return
+    const offset = hand?.visible ? hand.position : undefined
+    sample.group.position.x = sample.group.userData.centerX + (offset?.x ?? 0)
+    sample.group.position.z = sample.group.userData.centerZ + (offset?.z ?? 0)
+  }
   let revision = 0
   let radius = 32
   let faceHeight = 26
@@ -61,7 +70,7 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
       }
     }
     last = time
-    floor.visible = camera.position.y > floor.position.y
+    floor.visible = !hand?.visible && camera.position.y > floor.position.y
     renderer.render(scene, camera)
     if (controls.autoRotate || transition) invalidate()
   }
@@ -93,6 +102,7 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
     if (item.id === 'name-keychain') {
       // Fit the long name to the canvas width while leaving room for tall initials.
       distance = Math.max(radius * 1.85, Math.max(radius / camera.aspect, faceHeight / 2) * 1.25 / tangent)
+      if (hand?.visible) distance = Math.max(110 / camera.aspect, 76) / tangent + 20
     }
     controls.minDistance = radius * 1.06
     controls.maxDistance = Math.max(distance * 3, radius * 12)
@@ -105,6 +115,16 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
   const ray = new Raycaster()
 
   return {
+    handForScale(show: boolean) {
+      if (show && !hand) {
+        hand = scaleHand()
+        hand.position.set(-26, floor.position.y, 24)
+        scene.add(hand)
+      }
+      if (hand) hand.visible = show
+      positionProduct()
+      fit()
+    },
     snapshot() {
       camera.lookAt(0, 0, 0)
       renderer.render(scene, camera)
@@ -141,6 +161,9 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
       sample = next
       const bounds = new Box3().setFromObject(next.group)
       bounds.getCenter(next.group.position).negate()
+      next.group.userData.centerX = next.group.position.x
+      next.group.userData.centerZ = next.group.position.z
+      positionProduct()
       const size = bounds.getSize(new Vector3())
       caseSize.copy(size)
       const previousRadius = radius
@@ -148,14 +171,15 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
       faceHeight = size.z
       radius = size.length() / 2
       floor.position.y = next.group.position.y - .05
+      if (hand) hand.position.y = floor.position.y
       scene.add(next.group)
-      if (token === 1 || Math.abs(previousRadius - radius) > 2 || Math.abs(previousHeight - faceHeight) > 2) fit()
+      if (token === 1 || (!hand?.visible && (Math.abs(previousRadius - radius) > 2 || Math.abs(previousHeight - faceHeight) > 2))) fit()
       else invalidate()
       return { width: size.x, height: size.z, thin: next.thin }
     },
     color(value: string, ink?: string) {
-      sample?.tint.color.set(value)
-      if (ink) sample?.ink?.color.set(ink)
+      if (sample) setFinish(sample.tint, value)
+      if (ink && sample?.ink) setFinish(sample.ink, ink)
       invalidate()
     },
     spin(enabled: boolean) {
@@ -189,6 +213,7 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
       observer.disconnect()
       cancelAnimationFrame(frame)
       controls.dispose()
+      if (hand) disposeModel(hand)
       if (sample) disposeModel(sample.group)
       floor.geometry.dispose()
       floor.material.dispose()

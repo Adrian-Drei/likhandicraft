@@ -1,7 +1,9 @@
+import { fontFiles as fonts } from '~/data/fontFiles'
 import C from 'clipper-lib'
+import { plastic } from './materials'
 import { parse, type Font } from 'opentype.js'
 import { ExtrudeGeometry, Mesh, MeshStandardMaterial, Path, Shape, Vector2, type Group } from 'three'
-import { fonts, nameError, type Design } from '~/data/keychain'
+import { nameError, type Design } from '~/data/keychain'
 
 // Preview constraints in millimetres. Calibrate against actual filament and hardware.
 export const limits = {
@@ -137,7 +139,7 @@ export async function keychain(group: Group, design: Design, width: number, dept
     return mesh
   }
   layer('Backing', base, depth, tint)
-  const ink = new MeshStandardMaterial({ color: design.ink, roughness: .74 })
+  const ink = plastic(design.ink)
   layer('Lettering', shapes, limits.relief, ink).position.y = depth
   return { ink, thin }
 }

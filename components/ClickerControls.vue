@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { blankKey, distribute, layouts, motifs, type Clicker, type Key } from '~/data/clicker'
 import { fonts, nameError } from '~/data/keychain'
-import { finishes } from '~/data/studio'
+import { finishes, swatch } from '~/data/filament'
 import { layoutPrice, pesos } from '~/data/rates'
 
 const board = defineModel<Clicker>({ required: true })
@@ -84,7 +84,7 @@ watch(() => board.value.selected, () => { search.value = ''; category.value = 'A
         <div class="keys" :style="{ gridTemplateColumns: 'repeat(' + board.columns + ', minmax(0, 1fr))' }">
           <button v-for="(key, i) in board.keys.slice(0, count)" :key="i"
             :aria-pressed="board.selected === i" :aria-label="'Key ' + (i + 1)"
-            :style="{ background: key.color }" @click="board.selected = i; status = ''">
+            :style="{ background: swatch(key.color) }" @click="board.selected = i; status = ''">
             <span>{{ i + 1 }}</span>
             <svg v-if="key.mode === 'Design'" viewBox="0 0 24 24" width="22" aria-hidden="true">
               <path :d="icon(key).primary" :fill="key.ink" />
@@ -98,7 +98,7 @@ watch(() => board.value.selected, () => { search.value = ''; category.value = 'A
       <legend v-else>Base</legend>
       <p class="mb-2">{{ layer }} color · {{ palette.find(p => p.color === shade(layer))?.name }}</p>
       <div class="flex flex-wrap gap-2">
-        <button v-for="p in palette" :key="p.name" class="swatch" :style="{ background: p.color }"
+        <button v-for="p in palette" :key="p.name" :title="p.name" class="swatch" :style="{ background: swatch(p.color) }"
           :aria-label="layer + ' ' + p.name" :aria-pressed="shade(layer) === p.color" @click="setShade(layer, p.color)" />
       </div>
       <label v-if="layer === 'Base'" class="flex gap-2 mt-4">
@@ -128,7 +128,7 @@ watch(() => board.value.selected, () => { search.value = ''; category.value = 'A
         </div>
         <div class="gallery grid grid-cols-3 gap-2">
           <button v-for="m in results" :key="m.id" :aria-pressed="m.id === current.motif" @click="current.motif = m.id">
-            <svg viewBox="0 0 24 24" class="mx-auto w-8 mb-1" :style="{ background: current.color }" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="mx-auto w-8 mb-1" :style="{ background: swatch(current.color) }" aria-hidden="true">
               <path :d="m.primary" :fill="current.ink" /><path :d="m.accent" :fill="current.accent" />
             </svg>
             {{ m.name }}
@@ -141,7 +141,7 @@ watch(() => board.value.selected, () => { search.value = ''; category.value = 'A
     <fieldset v-for="layer in inks" :key="layer">
       <legend>{{ layer }} color · {{ palette.find(p => p.color === shade(layer))?.name }}</legend>
       <div class="flex flex-wrap gap-2">
-        <button v-for="p in palette" :key="p.name" class="swatch" :style="{ background: p.color }"
+        <button v-for="p in palette" :key="p.name" :title="p.name" class="swatch" :style="{ background: swatch(p.color) }"
           :aria-label="layer + ' ' + p.name" :aria-pressed="shade(layer) === p.color" @click="setShade(layer, p.color)" />
       </div>
     </fieldset>

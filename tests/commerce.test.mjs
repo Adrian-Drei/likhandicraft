@@ -9,6 +9,11 @@ test('pricing, review, independent cart lines and checkout serialization', async
   })
   t.after(() => vite.close())
   const { studioProducts, initialPreview } = await vite.ssrLoadModule('/data/studio.ts')
+  const { finishes, colors } = await vite.ssrLoadModule('/data/filament.ts')
+  assert.deepEqual(finishes.map(f => f.name), [
+    'Green', 'Yellow', 'Clear', 'Brown', 'Orange', 'Gray', 'Dark Blue', 'Light Blue',
+    'Pink', 'Silver', 'Red', 'Black', 'White', 'Purple',
+  ])
   const { quote, validation, orderConfig } = await vite.ssrLoadModule('/data/commerce.ts')
   const { initialClicker, layouts } = await vite.ssrLoadModule('/data/clicker.ts')
   const { commitDraft, emptyState, copyConfig, saveStudio, loadStudio } = await vite.ssrLoadModule('/studio/storage.ts')
@@ -23,6 +28,9 @@ test('pricing, review, independent cart lines and checkout serialization', async
   }
   assert.deepEqual(totals, [119, 159, 199, 239, 279, 249, 329, 409, 459])
   Object.assign(name.design, { text: 'María', quantity: 2, attachment: 'Ball chain' })
+  name.targetLength = 85
+  name.color = colors.Clear
+  name.design.ink = colors.Silver
   assert.equal(quote(name).subtotal, 218)
   state.drafts['name-keychain'] = name
   state.drafts.clicker = clicker
@@ -32,6 +40,8 @@ test('pricing, review, independent cart lines and checkout serialization', async
   assert.equal(quote(clicker).subtotal, 498)
   assert.equal(validation(clicker), '')
   saveStudio(storage, state)
+  const legacy = loadStudio({ getItem: () => JSON.stringify(state).replaceAll(colors.Purple, '#b490e4') })
+  assert.equal(legacy.drafts.clicker.color, colors.Purple)
   const restored = loadStudio(storage)
   assert.deepEqual(restored.drafts.clicker, copyConfig(clicker))
   assert.ok(commitDraft(restored, 'clicker', ''))

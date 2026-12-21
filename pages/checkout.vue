@@ -3,7 +3,11 @@ import { orderConfig, productFor, quote, validation } from '~/data/commerce'
 import { shipping, pesos } from '~/data/rates'
 
 useSeoMeta({ title: 'Checkout | Likhandicraft', robots: 'noindex' })
-const { ready, cart, subtotal } = useStudioCart()
+const { ready, cart, subtotal, remove } = useStudioCart()
+const pending = ref(false)
+const reference = ref('')
+const error = ref('')
+const requestId = useState('checkout-request', () => '')
 // Retain contact fields during in-app edits only. Never write them to design storage.
 const customer = useState('checkout-form', () => ({
   name: '', email: '', phone: '', address: '', notes: '', delivery: shipping[0]!.id,
@@ -11,6 +15,31 @@ const customer = useState('checkout-form', () => ({
 const delivery = computed(() => shipping.find(option => option.id === customer.value.delivery)!)
 const total = computed(() => subtotal.value + delivery.value.fee)
 const invalid = computed(() => cart.value.some(line => validation(line.config)))
+async function submit() {
+  if (pending.value || invalid.value || !cart.value.length) return
+  pending.value = true
+  error.value = ''
+  const ids = cart.value.map(line => line.id)
+  try {
+    requestId.value ||= Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
+    const result = await $fetch('/api/orders', {
+      method: 'POST', retry: 0, timeout: 20000,
+      body: { requestId: requestId.value, customer: customer.value,
+        items: cart.value.map(line => line.config), expectedTotal: total.value },
+    })
+    if (!result?.id) throw new Error('Missing receipt')
+    reference.value = result.id
+    ids.forEach(remove)
+    requestId.value = ''
+    customer.value = { name: '', phone: '', email: '', notes: '', address: '', delivery: shipping[0]!.id }
+  } catch (err: any) {
+    error.value = err.statusCode === 400 ? 'Check your details and designs. Submit up to 40 designs at once.'
+      : err.statusCode === 409 ? 'The price changed. Refresh and review your cart.'
+      : 'We couldn’t confirm your order. Your cart is saved. Please retry with the same details.'
+  } finally {
+    pending.value = false
+  }
+}
 function download() {
   if (!cart.value.length || invalid.value) return
   const { delivery: method, ...contact } = customer.value
@@ -34,10 +63,15 @@ function download() {
     <NuxtLink class="detail-link mb-4" to="/cart/">← Back to cart</NuxtLink>
     <h1 class="text-3xl">Checkout</h1>
     <p v-if="!ready" role="status">Loading cart…</p>
+    <div v-else-if="reference" role="status" class="my-6 rounded-xl bg-purple-50 p-6">
+      <h2 class="text-2xl">Order received for review</h2>
+      <p class="my-3">Reference <strong>{{ reference }}</strong></p>
+      <p>Likhandicraft will review your design and estimate. No payment is required.</p>
+    </div>
     <p v-else-if="!cart.length">Your cart is empty. <NuxtLink class="detail-link" to="/studio/">Create a design</NuxtLink></p>
     <template v-else>
-      <p class="my-4">Sample prices only. Online ordering and payment are unavailable.</p>
-      <form class="grid md:grid-cols-2 gap-10 items-start" @submit.prevent="download">
+      <p class="my-4">Send your order to Likhandicraft for review. Prices are estimates. No payment is required.</p>
+      <form class="grid md:grid-cols-2 gap-10 items-start" :inert="pending" @submit.prevent="submit">
         <div class="space-y-5 min-w-0">
           <h2 class="text-2xl">Delivery details</h2>
           <label>Full name<input v-model.trim="customer.name" autocomplete="name" required pattern=".*\S.*"></label>
@@ -52,7 +86,6 @@ function download() {
               {{ option.name }} · {{ pesos(option.fee) }}
             </label>
           </fieldset>
-          <label>Payment method<select disabled><option>Payment unavailable</option></select></label>
         </div>
         <div class="min-w-0 border rounded-2xl p-5">
           <h2 class="text-2xl">Order summary</h2>
@@ -63,7 +96,9 @@ function download() {
             <div class="flex justify-between font-bold text-lg"><dt>Estimated total</dt><dd>{{ pesos(total) }}</dd></div>
           </dl>
           <p v-if="invalid" role="alert">Please edit the invalid designs in your cart.</p>
-          <button class="button button-primary w-full" :disabled="invalid">Download order summary</button>
+          <p v-if="error" role="alert" class="mb-3 text-red-800">{{ error }}</p>
+          <button class="button button-primary w-full" :disabled="invalid || pending">{{ pending ? 'Sending…' : 'Submit order for review' }}</button>
+          <button type="button" class="detail-link mt-4" :disabled="invalid" @click="download">Download order summary</button>
           <p class="sample-note">The JSON file includes your contact details and customizations. It stays on your device. Downloading it does not submit an order.</p>
         </div>
       </form>

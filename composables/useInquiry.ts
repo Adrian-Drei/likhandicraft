@@ -1,22 +1,7 @@
-import type { InquiryType } from '~/data/products'
-
-export function useInquiry(type: InquiryType, product?: string) {
+export function useInquiry() {
   const configured = useRuntimeConfig().public.inquiryDestination
-  const subject = product ?? (type === 'wedding' ? 'Weddings & Events' : 'Custom Printing')
-  const prompts: Record<InquiryType, string[]> = {
-    product: ['Quantity:', 'Customization preferences:'],
-    couple: ['Quantity:', 'Customization preferences:', 'I can share my reference photo here.'],
-    wedding: ['Event date:', 'Quantity:', 'Preferred colors:'],
-    custom: ['Item:', 'Approximate dimensions:', 'Quantity:', 'Target date:'],
-  }
-  const message = ['Hi Likhandicraft! I’d like to inquire about ' + subject + '.', '', ...prompts[type]].join('\n')
-  const label: Record<InquiryType, string> = {
-    product: 'Inquire About This Product',
-    couple: 'Inquire About a Couple Keychain',
-    wedding: 'Request a Bulk Quote',
-    custom: 'Request a Custom Quote',
-  }
-
+  const subject = 'Name keychains and mechanical clickers'
+  const message = 'Hi Likhandicraft! I have a question about your name keychains and mechanical clickers.'
   let href: string | undefined
   let contactLabel: string | undefined
   try {
@@ -36,5 +21,5 @@ export function useInquiry(type: InquiryType, product?: string) {
     // Missing or invalid contact configuration leaves inquiries unavailable.
   }
 
-  return { href, label: label[type], contactLabel }
+  return { href, contactLabel }
 }
