@@ -9,6 +9,8 @@ const color = defineModel<string>('color', { required: true })
 const count = computed(() => board.value.rows * board.value.columns)
 const current = computed(() => board.value.keys[board.value.selected]!)
 const palette = finishes
+const keys = ref<{expand:()=>void}>()
+defineExpose({editKey:()=>keys.value?.expand()})
 const search = ref('')
 const category = ref('All')
 const word = ref('')
@@ -44,13 +46,12 @@ function reset(all: boolean) {
   status.value = all ? 'All keys reset.' : 'Key reset.'
 }
 function setShade(layer: string, value: string) {
-  if (layer === 'Base') color.value = value
-  else if (layer === 'Keycap') current.value.color = value
+  if (layer === 'Keycap') current.value.color = value
   else if (layer === 'Accent') current.value.accent = value
   else current.value.ink = value
 }
 function shade(layer: string) {
-  return layer === 'Base' ? color.value : layer === 'Keycap' ? current.value.color :
+  return layer === 'Keycap' ? current.value.color :
     layer === 'Accent' ? current.value.accent : current.value.ink
 }
 function icon(key: Key) {
@@ -63,8 +64,12 @@ watch(() => board.value.selected, () => { search.value = ''; category.value = 'A
 
 <template>
   <div class="builder">
-    <fieldset>
-      <legend>Layout</legend>
+    <StudioSection title="Layout" :value="board.rows+' × '+board.columns+' · '+pesos(layoutPrice(board.rows,board.columns))">
+      <template #sample>
+        <span class="grid gap-[2px]" :style="{gridTemplateColumns:'repeat('+board.columns+', 6px)'}">
+          <span v-for="n in count" :key="n" class="h-1.5 rounded-sm bg-current"/>
+        </span>
+      </template>
       <div class="grid grid-cols-3 gap-2">
         <button v-for="[rows, columns] in layouts" :key="rows + '-' + columns"
           :aria-label="rows + ' × ' + columns"
@@ -77,10 +82,16 @@ watch(() => board.value.selected, () => { search.value = ''; category.value = 'A
           <span class="w-full text-xs font-normal">{{ pesos(layoutPrice(rows, columns)) }}</span>
         </button>
       </div>
-    </fieldset>
-    <fieldset v-for="layer in ['Base', 'Keycap']" :key="layer">
-      <template v-if="layer === 'Keycap'">
-        <legend>Select a key</legend>
+    </StudioSection>
+    <StudioSection title="Base" :value="palette.find(p=>p.color===color)?.name">
+      <template #sample><i class="dot" :style="{background:swatch(color)}"/></template>
+      <div class="flex flex-wrap">
+        <button v-for="p in palette" :key="p.name" :title="p.name" class="swatch" :style="{background:swatch(p.color)}"
+          :aria-label="'Base '+p.name" :aria-pressed="color===p.color" @click="color=p.color"/>
+      </div>
+    </StudioSection>
+    <StudioSection ref="keys" title="Customize keys" :value="'Key '+(board.selected+1)+' · '+current.mode" open>
+        <p class="text-sm mb-3">Choose a key here or on the model.</p>
         <div class="keys" :style="{ gridTemplateColumns: 'repeat(' + board.columns + ', minmax(0, 1fr))' }">
           <button v-for="(key, i) in board.keys.slice(0, count)" :key="i"
             :aria-pressed="board.selected === i" :aria-label="'Key ' + (i + 1)"
@@ -93,20 +104,7 @@ watch(() => board.value.selected, () => { search.value = ''; category.value = 'A
             <small v-else-if="key.mode === 'Text'" :style="{ color: key.ink }">{{ key.text }}</small>
           </button>
         </div>
-        <h2 class="text-xl mt-6 mb-3">Key {{ board.selected + 1 }}</h2>
-      </template>
-      <legend v-else>Base</legend>
-      <p class="mb-2">{{ layer }} color · {{ palette.find(p => p.color === shade(layer))?.name }}</p>
-      <div class="flex flex-wrap gap-2">
-        <button v-for="p in palette" :key="p.name" :title="p.name" class="swatch" :style="{ background: swatch(p.color) }"
-          :aria-label="layer + ' ' + p.name" :aria-pressed="shade(layer) === p.color" @click="setShade(layer, p.color)" />
-      </div>
-      <label v-if="layer === 'Base'" class="flex gap-2 mt-4">
-        <input v-model="board.loop" type="checkbox" class="w-5 accent-purple-800"> Include keyring loop
-      </label>
-    </fieldset>
-    <fieldset>
-      <legend>Keycap design</legend>
+        <div class="mt-4">
       <div class="grid grid-cols-3 gap-2">
         <button v-for="mode in modes" :key="mode" :aria-pressed="current.mode === mode" @click="current.mode = mode">{{ mode }}</button>
       </div>
@@ -137,14 +135,15 @@ watch(() => board.value.selected, () => { search.value = ''; category.value = 'A
         <p v-if="!results.length" role="status">No matching designs.</p>
         <p class="sample-note">Prototype designs · {{ icon(current).name }} selected</p>
       </div>
-    </fieldset>
-    <fieldset v-for="layer in inks" :key="layer">
+        </div>
+    <fieldset v-for="layer in ['Keycap',...inks]" :key="layer">
       <legend>{{ layer }} color · {{ palette.find(p => p.color === shade(layer))?.name }}</legend>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap">
         <button v-for="p in palette" :key="p.name" :title="p.name" class="swatch" :style="{ background: swatch(p.color) }"
           :aria-label="layer + ' ' + p.name" :aria-pressed="shade(layer) === p.color" @click="setShade(layer, p.color)" />
       </div>
     </fieldset>
+    <StudioSection title="More actions">
     <div class="actions grid grid-cols-2 gap-2">
       <template v-if="count > 1">
         <button @click="apply(true)">Apply color to all</button>
@@ -161,27 +160,29 @@ watch(() => board.value.selected, () => { search.value = ''; category.value = 'A
       <p v-if="wordError" role="status" class="text-red-800">{{ wordError }}</p>
       <button :disabled="!word || !!wordError" @click="distribute(board, word); status = 'Word applied from key 1.'">Spread word across keys</button>
     </fieldset>
-    <label class="font-bold">Quantity
-      <input v-model.number="board.quantity" type="number" min="1" max="99" required>
-    </label>
+    </StudioSection>
+    </StudioSection>
+    <StudioSection title="Accessories" :value="board.loop?'Keyring loop':'None'">
+      <label class="flex items-center min-h-11 gap-3"><input v-model="board.loop" type="checkbox"> Include keyring loop</label>
+    </StudioSection>
   </div>
 </template>
 
 <style scoped>
 .builder { font-size: .93rem; }
-fieldset, .actions { min-width: 0; margin-bottom: 1.35rem; }
-legend { font-weight: 750; margin-bottom: .65rem; font-size: 1.05rem; }
-button, select, input:not([type=checkbox]) { border: 1px solid #c7bcd2; border-radius: .6rem; min-height: 42px; padding: .4rem; background: white; }
+fieldset, .actions { min-width: 0; margin: 1rem 0; }
+legend { font-weight: 550; margin-bottom: .65rem; font-size: 1.05rem; }
+button, select, input:not([type=checkbox]) { border: 1px solid #c7bcd2; border-radius: .6rem; min-height: 44px; padding: .4rem; background: white; }
 input:not([type=checkbox]), select { display: block; width: 100%; margin: .35rem 0 .75rem; min-width: 0; }
-button { color: var(--purple); font-weight: 650; }
+button { color: var(--plum); font-weight: 550; }
 button:hover { border-color: var(--purple); }
 button:disabled { opacity: .55; }
-button[aria-pressed=true] { background: var(--lavender); box-shadow: inset 0 0 0 1px var(--purple); border-color: var(--purple); }
+button:not(.swatch)[aria-pressed=true] { background: var(--lavender); box-shadow: inset 0 0 0 1px var(--purple); border-color: var(--purple); }
 .layout, .keys button { display: flex; align-items: center; justify-content: center; gap: .45rem; flex-wrap: wrap; }
-.keys { display: grid; gap: .45rem; width: fit-content; max-width: 100%; }
-.keys button { min-width: 0; width: 4.6rem; max-width: 100%; min-height: 52px; padding: .2rem; gap: .2rem; }
+.keys { display: grid; gap: .45rem; width: 100%; max-width: 100%; }
+.keys button { min-width: 0; width: 100%; max-width: 100%; min-height: 52px; padding: .2rem; gap: .2rem; }
 .keys span { background: white; border-radius: 50%; width: 1.45rem; }
-button.swatch { border-radius: 50%; width: 35px; min-height: 35px; }
-.swatch[aria-pressed=true], .keys button[aria-pressed=true] { box-shadow: 0 0 0 2px white, 0 0 0 4px var(--purple); }
-.gallery button, .actions button { font-size: .82rem; }
+
+.keys button[aria-pressed=true] { box-shadow: 0 0 0 2px white, 0 0 0 4px var(--purple); }
+.gallery button, .actions button { overflow-wrap:anywhere; font-size: .82rem; }
 </style>

@@ -2,6 +2,7 @@ import {
   Box3, DirectionalLight, HemisphereLight, Mesh, PerspectiveCamera, PlaneGeometry,
   Scene, ShadowMaterial, Vector3, WebGLRenderer, PCFSoftShadowMap, Spherical, Raycaster, Vector2,
 } from 'three'
+import { clickerMotion, separation } from './interaction'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { buildSample, disposeModel } from './models'
 import { setFinish } from './materials'
@@ -48,6 +49,19 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
     sample.group.position.x = sample.group.userData.centerX + (offset?.x ?? 0)
     sample.group.position.z = sample.group.userData.centerZ + (offset?.z ?? 0)
   }
+  let motion: ReturnType<typeof clickerMotion> | undefined
+  let exploded = false
+  const assembled = new Vector3()
+  function arrange() {
+    if (!motion || !sample) return
+    motion.position(exploded,performance.now())
+    caseSize.copy(assembled)
+    const offset = exploded ? separation : 0
+    caseSize.y += 2 * offset
+    sample.group.position.y = sample.group.userData.centerY - offset
+    floor.position.y = sample.group.position.y - .05
+    radius = caseSize.length()/2
+  }
   let revision = 0
   let radius = 32
   let faceHeight = 26
@@ -70,6 +84,7 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
         distance = fitDistance
       }
     }
+    if (motion?.active && motion.position(exploded,time)) invalidate()
     last = time
     floor.visible = !hand?.visible && camera.position.y > floor.position.y
     renderer.render(scene, camera)
@@ -116,6 +131,21 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
   const ray = new Raycaster()
 
   return {
+    interaction(mode:'Edit'|'Try'|'Parts') {
+      controls.enabled = mode !== 'Try'
+      if (exploded !== (mode === 'Parts')) {
+        exploded = mode === 'Parts'
+        arrange()
+        camera.position.fromArray(exploded ? [1,1,2] : views.Perspective)
+        transition = undefined
+        fit()
+      }
+    },
+    press(index:number) {
+      if (!motion || exploded || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      motion.press(index,performance.now())
+      invalidate()
+    },
     handForScale(show: boolean) {
       if (show && !hand) {
         hand = scaleHand()
@@ -142,7 +172,7 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
         2 * (clientX - rect.left) / rect.width - 1,
         1 - 2 * (clientY - rect.top) / rect.height,
       ), camera)
-      const hit = ray.intersectObject(sample.group).find(h => !h.object.userData.previewOnly)
+      const hit = ray.intersectObject(sample.group).find(h => h.object.visible && !h.object.userData.previewOnly)
       return hit?.object.userData.keyIndex
     },
     select(index: number) {
@@ -173,6 +203,10 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
       radius = size.length() / 2
       floor.position.y = next.group.position.y - .05
       if (hand) hand.position.y = floor.position.y
+      motion = !parts && config.board ? clickerMotion(next.group) : undefined
+      next.group.userData.centerY = next.group.position.y
+      assembled.copy(size)
+      arrange()
       scene.add(next.group)
       if (token === 1 || ((parts || !hand?.visible) && (Math.abs(previousRadius - radius) > 2 || Math.abs(previousHeight - faceHeight) > 2))) fit()
       else invalidate()
@@ -181,6 +215,15 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
     color(value: string, ink?: string) {
       if (sample) setFinish(sample.tint, value)
       if (ink && sample?.ink) setFinish(sample.ink, ink)
+      invalidate()
+    },
+    keyColors(board: NonNullable<PreviewConfig['board']>) {
+      sample?.group.traverse(node => {
+        if (!(node instanceof Mesh)) return
+        const finish: 'color'|'ink'|'accent' = node.userData.finish
+        const key = board.keys[node.userData.keyIndex]
+        if (key && finish) setFinish(node.material, key[finish])
+      })
       invalidate()
     },
     spin(enabled: boolean) {
@@ -201,7 +244,7 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
       const delta = Math.atan2(Math.sin(angle), Math.cos(angle))
       const instant = matchMedia('(prefers-reduced-motion: reduce)').matches
       transition = time => {
-        const t = instant ? 1 : Math.min(1, Math.max(0, time - start) / 400)
+        const t = instant ? 1 : Math.min(1, Math.max(0, time - start) / 200)
         const k = t * t * (3 - 2 * t)
         camera.position.setFromSphericalCoords(from.radius + k * (distance - from.radius),
           from.phi + k * (to.phi - from.phi), from.theta + k * delta)

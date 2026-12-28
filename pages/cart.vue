@@ -11,11 +11,11 @@ const { cart, ready, subtotal } = useStudioCart()
     <template v-else-if="cart.length">
       <CartItem v-for="line in cart" :key="line.id" :line="line" editable />
       <p class="text-right mt-5 text-xl font-bold">Estimated subtotal {{ pesos(subtotal) }}</p>
-      <p class="sample-note text-right">Sample prices before shipping</p>
+      <p class="sample-note text-right">Shipping is calculated at checkout.</p>
     </template>
     <p v-else class="py-5">Your cart is empty.</p>
     <div class="mt-5 flex flex-wrap justify-between gap-3">
-      <NuxtLink class="button button-outline" to="/studio/">Create another design</NuxtLink>
+      <NuxtLink class="button button-outline" to="/studio/">Keep designing</NuxtLink>
       <NuxtLink v-if="cart.length" class="button button-primary" to="/checkout/">Checkout</NuxtLink>
     </div>
   </section>

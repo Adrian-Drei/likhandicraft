@@ -21,10 +21,24 @@ test('pricing, review, independent cart lines and checkout serialization', async
   const name = initialPreview(studioProducts.find(p => p.id === 'name-keychain'))
   const state = emptyState()
   const storage = { setItem(k, v) { this[k] = v }, getItem(k) { return this[k] } }
+  const {encodeDesign,decodeDesign} = await vite.ssrLoadModule('/studio/share.ts')
+  const shared = copyConfig(name)
+  shared.design.text = 'María'
+  shared.design.quantity = 3
+  assert.deepEqual(copyConfig(decodeDesign(studioProducts[0], encodeDesign(shared))), shared)
+  assert.equal(decodeDesign(studioProducts[1], encodeDesign(shared)), undefined)
+  assert.equal(decodeDesign(studioProducts[0], 'broken'), undefined)
+  shared.design.quantity = 100
+  assert.equal(decodeDesign(studioProducts[0], encodeDesign(shared)), undefined)
   const totals = []
   for (const [rows, columns] of layouts) {
     Object.assign(clicker.board, { rows, columns })
     totals.push(quote(clicker).subtotal)
+    const sample = copyConfig(clicker)
+    Object.assign(sample.board.keys[0],{mode:'Text',text:'XY'})
+    const restored = decodeDesign(studioProducts[1],encodeDesign(sample))
+    assert.deepEqual(copyConfig(orderConfig(restored)),orderConfig(sample))
+    assert.deepEqual(quote(restored),quote(sample))
   }
   assert.deepEqual(totals, [119, 159, 199, 239, 279, 249, 329, 409, 459])
   Object.assign(name.design, { text: 'María', quantity: 2, attachment: 'Ball chain' })

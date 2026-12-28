@@ -6,7 +6,26 @@ import type { PrintPart } from '~/studio/printPreview'
 const props = defineProps<{ product: 'name-keychain'|'clicker'|'calendar', order?: import('~/data/studio').PreviewConfig }>()
 const product = computed(()=>props.product)
 const printing = ref(!props.order || useRoute().query.print === '1')
+const emit = defineEmits<{select:[]}>()
 const panel = ref<HTMLElement>()
+const back = ref<HTMLButtonElement>()
+async function switchMode() {
+  if (printing.value) printing.value = false
+  else activate()
+  await nextTick()
+  if (panel.value) panel.value.scrollTop = 0
+  if (printing.value) back.value?.focus({preventScroll:true})
+  else panel.value?.querySelector<HTMLElement>('h1')?.focus({preventScroll:true})
+}
+const keyboard = ref(false)
+const height = ref<string>()
+function measure() {
+  const viewport = window.visualViewport
+  keyboard.value = !!viewport && viewport.scale === 1 && window.innerHeight - viewport.height > 100
+  if (keyboard.value && panel.value?.contains(document.activeElement))
+    requestAnimationFrame(()=>document.activeElement?.scrollIntoView({block:'nearest'}))
+  height.value = viewport && viewport.scale === 1 ? viewport.height+'px' : undefined
+}
 const item = computed(() => studioProducts[product.value === 'name-keychain' ? 0 : 1])
 const config = computed(() => initialPreview(item.value))
 const values = reactive({...defaults})
@@ -116,21 +135,24 @@ watch(() => props.order, order => {
     })
   }
 }, {deep:true, immediate:true})
-let started = false
+const started = ref(false)
 function activate() {
   printing.value = true
-  if (started) return
-  started = true
+  if (started.value) return
+  started.value = true
   initialize()
 }
 onMounted(()=>{
+  measure()
+  window.visualViewport?.addEventListener('resize',measure)
   window.addEventListener('message',receive)
   if (printing.value) {
     activate()
-    if (props.order) nextTick(()=>panel.value?.scrollIntoView())
+
   }
 })
 onUnmounted(()=>{
+  window.visualViewport?.removeEventListener('resize',measure)
   window.removeEventListener('message',receive)
   clearTimeout(timer)
   clearProject()
@@ -138,41 +160,40 @@ onUnmounted(()=>{
 watch([product,values,names,batch,caps],refresh,{deep:true,flush:'post'})
 </script>
 <template>
-  <div class="customizer">
+  <div class="customizer" :class="{keyboard}" :style="{'--screen':height}">
     <iframe v-if="engine" ref="frame" hidden aria-hidden="true" tabindex="-1" title="Geometry engine" sandbox="allow-scripts" :srcdoc="engine"/>
     <div class="preview">
-        <LazyProductViewport v-if="order && !printing" :item="item" :config="order"
-          @select="index=>{if(order?.board)order.board.selected=index}"/>
+        <LazyProductViewport v-if="order && !printing" interactive :item="item" :config="order"
+          @select="index=>{if(order?.board){order.board.selected=index;emit('select')}}"/>
         <LazyProductViewport v-else-if="parts?.length" :key="product" :item="item" :config="config" :parts="parts" :product-name="product==='calendar' ? 'Calendar Stand and Rings' : item.name"
           @select="index=>{if(product==='clicker' && values.ckType==='1')selected=index}"/>
         <p v-else class="p-8" role="status">{{ error || 'Loading 3D preview…' }}</p>
       </div>
-      <section class="min-w-0">
-        <div v-if="order" @focusin="printing=false" @click.capture="printing=false">
-          <slot/>
+      <section class="inspector">
+        <div class="controls" ref="panel">
+          <div v-show="!printing" v-if="order">
+            <slot/>
+            <button class="production" @click="switchMode">Batch and print settings <span aria-hidden="true">→</span></button>
+          </div>
+          <section v-show="printing" class="plate">
+            <button v-if="order" ref="back" class="production" @click="switchMode">← Back to design</button>
+            <h1>{{ order ? 'Batch and print settings' : 'Calendar stand & rings' }}</h1>
+            <p v-if="order" class="text-sm mb-4">Plate edits are separate from your cart.{{ product==='clicker'?' Select Wavy name for batches.':'' }}</p>
+            <form v-if="printing || started" id="plate" ref="form" @input="edited=true" @click="edited=true" @submit.prevent="admin && send('export')">
+            <LazyPrintSettings v-model="selected" :product="product" :values="values" :names="names" :batch="batch" :caps="caps"/>
+            </form>
+          </section>
         </div>
-        <section ref="panel" class="plate" :class="{ separated: order }">
-          <h2 v-if="order" class="text-2xl">Batch and print settings</h2>
-          <h1 v-else class="text-3xl">Calendar Stand &amp; Rings</h1>
-          <p v-if="order" class="my-3">Edit a print plate here to preview it in 3D. Check the lettering and colors before exporting. Only the design above goes to checkout.</p>
-          <p v-if="product==='clicker'" class="mb-4">Choose Wavy name to print multiple names.</p>
-          <form ref="form" @focusin="activate" @click.capture="activate" @input="edited=true" @click="edited=true" @submit.prevent="admin && send('export')">
-            <PrintSettings v-model="selected" :product="product" :values="values" :names="names" :batch="batch" :caps="caps"/>
-            <div v-if="printing" class="summary">
+        <div v-if="!printing" class="purchase"><slot name="purchase"/></div>
+        <div v-else class="purchase flex flex-wrap gap-2">
               <p v-if="error" role="alert" class="text-red-800">{{ error }}</p>
               <template v-if="admin">
-                <button class="button button-primary" :disabled="!ready || busy">{{ busy?'Preparing…':'Download 3MF' }}</button>
+                <button form="plate" class="button button-primary" :disabled="!ready || busy">{{ busy?'Preparing…':'Download 3MF' }}</button>
                 <button v-if="product==='calendar'" type="button" class="button button-outline" :disabled="busy || !ready" @click="send('board')">Download board</button>
                 <a v-if="project" id="save-project" class="detail-link break-all" :href="project.url" :download="project.name">Save {{ project.name }} again</a>
               </template>
               <NuxtLink v-else class="detail-link" to="/admin/" target="_blank">Admin sign in for 3MF downloads</NuxtLink>
             </div>
-          </form>
-        </section>
       </section>
   </div>
 </template>
-<style scoped>
-.separated { border-top: 1px solid var(--border); margin-top: 2rem; padding-top: 2rem; }
-@media(max-width:840px) and (min-height:551px){.plate{scroll-margin-top:calc(clamp(15rem,43dvh,26rem) + 1rem)}}
-</style>

@@ -8,8 +8,7 @@ if (route.query.product !== 'calendar') {
 useSeoMeta({ title: 'Calendar Stand & Rings | Likhandicraft' })
 </script>
 <template>
-  <div class="shell product-page">
-    <NuxtLink class="detail-link mb-5" to="/studio/">Back to studio</NuxtLink>
+  <div>
     <StudioEditor v-if="route.query.product==='calendar'" product="calendar"/>
   </div>
 </template>

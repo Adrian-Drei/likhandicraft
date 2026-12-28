@@ -118,9 +118,11 @@ function resetCalendar(){
       </div>
     </template>
     <template v-else>
-      <h2 class="text-xl">Stand dimensions (mm)</h2>
+      <StudioSection open title="Stand" :value="v.cw+' mm'">
       <PrintRange v-for="k in (['cw','cf','cs','ca','cd'] as const)" :key="k" :field="k" v-model="v[k]"/>
-      <label>Lettering<select v-model="v.cstyle">
+      </StudioSection>
+      <StudioSection title="Lettering" :value="v.cstyle">
+      <label>Style<select v-model="v.cstyle">
         <option value="raised">Embossed</option><option value="engraved">Engraved</option><option value="none">None</option>
       </select></label>
       <template v-if="v.cstyle!=='none'">
@@ -133,8 +135,10 @@ function resetCalendar(){
         </template>
         <PrintRange v-else field="ce" v-model="v.ce"/>
       </template>
-      <h2 class="text-xl">Rings (mm)</h2>
+      </StudioSection>
+      <StudioSection title="Rings" :value="v.cn+' rings'">
       <PrintRange v-for="k in (['ci','co','cz','cn'] as const)" :key="k" :field="k" v-model="v[k]"/>
+      </StudioSection>
       <PrintColors label="Stand and rings" v-model="v.cc"/>
       <button type="button" class="detail-link" @click="resetCalendar">Reset defaults</button>
     </template>

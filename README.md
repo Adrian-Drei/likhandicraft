@@ -41,7 +41,7 @@ Deploy Laravel separately with persistent storage, APP_DEBUG=false and only back
 
 ## Manufacturing exports
 
-Open /studio/print/ to preview the supplied keychain, clicker and calendar designs. Sign in at /admin/ and follow Print Studio for direct 3MF downloads. The server keeps the original board and export handlers in server/assets/print/exports.txt. The related template in studio.txt contains the local libraries, fonts, artwork and licenses. Its sandboxed preview sends project bytes to the storefront for a session check and download. Sessions use an eight-hour HTTP-only cookie scoped to /api/admin.
+Open Batch and print settings inside the product editor, or use /studio/print/?product=calendar for the calendar workspace. Sign in at /admin/ and follow Studio for direct 3MF downloads. The server keeps the original board and export handlers in server/assets/print/exports.txt. The related template in studio.txt contains the local libraries, fonts, artwork and licenses. Its sandboxed preview sends project bytes to the storefront for a session check and download. Sessions use an eight-hour HTTP-only cookie scoped to /api/admin.
 
 Print Studio keeps the supplied batch settings and print profiles, including keychain Arachne walls with ironing off. At 73% taper, try 10 mm lettering if a glyph exceeds the cap. The supplied calendar board downloads separately from the stand and rings. These tools are independent of the priced checkout. The two regular 3D customizers also support direct admin downloads using the order profiles below.
 
@@ -67,6 +67,12 @@ Open `/studio/clicker`. The numbered grid and 3D picking share a single selected
 `data/clicker.ts` defines sample hardware dimensions in millimetres, the initial layout options and original two-color motif paths. The gallery and extrusions use the same paths. `studio/clicker.ts` builds the housing, floor, mounting seats, recessed caps and optional loop. Switches carry purchased metadata and the selection outline is preview-only. Neither belongs in a future print export.
 
 The housing, mounts, loop, lettering and decorative inserts are visual prototypes. Check the actual switch dimensions, retention, travel, wall strength, and print tolerances before producing a physical model. Run `node --test tests/*.test.mjs` with Node 24 to check both products and the cart.
+
+## Interactive previews and design links
+
+In the clicker editor, Edit selects a key. Try locks camera rotation so you can tap the caps or activate the Press key button with the keyboard. Sound starts muted and uses a short locally synthesized Web Audio effect. Parts shows the housing, representative switches and caps separately. The motion and spacing in studio/interaction.ts are illustrations. They do not set switch travel, tolerances, order data or export geometry. Animation respects reduced motion preferences.
+
+Share design copies a versioned URL fragment. Anyone with the link can read the active design, including custom lettering and quantity. It contains no checkout details, cart identifiers or hidden key slots. Links are snapshots with no server storage or revocation. The recipient can open the design in their current product draft or keep their own. Prices are recalculated from data/rates.ts when opened. Only regular order designs are shared. Batch plates stay separate.
 
 ## Studio checkout
 

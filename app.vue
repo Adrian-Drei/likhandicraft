@@ -11,7 +11,7 @@ const contact = useInquiry()
   <footer class="site-footer">
     <div class="shell flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
       <NuxtLink to="/" class="wordmark">
-        <img src="/likhandicraft-logo.png" alt="Likhandicraft" width="1028" height="252">
+        <BrandLogo />
       </NuxtLink>
       <nav aria-label="Footer" class="flex flex-wrap gap-x-6 gap-y-2">
         <NuxtLink to="/#shop">Shop Products</NuxtLink>

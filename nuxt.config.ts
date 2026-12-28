@@ -42,7 +42,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'en-PH' },
-      link: [{ rel: 'icon', type: 'image/png', sizes: '64x64', href: '/favicon.png' }],
+      link: [{ rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: '/likhandicraft-icon.svg' }],
     },
   },
 })

@@ -7,9 +7,9 @@ import { shipping, pesos } from '~/data/rates'
 
 const contact = useInquiry()
 const steps = [
-  ['Choose your piece', 'Start with a name keychain or pick a layout for your clicker.'],
-  ['Make it yours in 3D', 'Try different colors, fonts and keycaps. Rotate the model and zoom in to check the details.'],
-  ['Review your order', 'Check your design and estimate, then send your order for review. No payment is due at checkout.'],
+  ['Choose your piece', 'Pick a keychain or clicker.'],
+  ['Make it yours in 3D', 'Try colors and lettering on the live model.'],
+  ['Review your order', 'Send your design for review. No payment due today.'],
 ]
 const gallery = [
   { file: 'rings', alt: 'Pink and black split rings with three script names on a wood table', label: 'Name keychains', to: studioPath(studioProducts[0]) },
@@ -32,7 +32,7 @@ useStoreSeo({
   image: {src:'/images/name-trio.webp', width:480, height:853, alt:'Eliza, Jaime and Kyla personalized keychains'},
   structuredData: [
     { '@type': 'WebSite', '@id': siteUrl + '/#website', name: siteName, url: siteUrl + '/', inLanguage: 'en-PH', publisher: { '@id': siteUrl + '/#organization' } },
-    { '@type': 'Organization', '@id': siteUrl + '/#organization', name: siteName, url: siteUrl + '/', logo: siteUrl + '/likhandicraft-logo.png' },
+    { '@type': 'Organization', '@id': siteUrl + '/#organization', name: siteName, url: siteUrl + '/', logo: siteUrl + '/likhandicraft-logo.png?v=ed15fcc1' },
     { '@type':'ItemList', name:'Personalized 3D prints', itemListElement:studioProducts.map((item,i)=>({
       '@type':'ListItem',position:i+1,name:item.name,url:siteUrl+studioPath(item),
     })) },
@@ -46,7 +46,7 @@ useStoreSeo({
     <section class="lead" aria-labelledby="intro">
       <div>
         <h1 id="intro">Made by us. <span>Designed by you.</span></h1>
-        <p>Design a name keychain or mechanical clicker in 3D. Try colors, change the lettering and rotate your design before we print it.</p>
+        <p>Personalize a keychain or clicker and see it in 3D before we print it.</p>
         <div class="links">
           <a href="#shop" class="button button-primary">Start designing <span aria-hidden="true">→</span></a>
           <a href="#how-it-works" class="more">How it works <span aria-hidden="true">↓</span></a>
@@ -93,7 +93,6 @@ useStoreSeo({
         <div class="links">
           <NuxtLink class="button button-primary" to="/studio/name-keychain/?print=1">Preview names <span aria-hidden="true">→</span></NuxtLink>
           <a v-if="contact.href" :href="contact.href" class="more">{{ contact.contactLabel }}</a>
-          <NuxtLink v-else class="more" to="/studio/name-keychain/">Design keychains →</NuxtLink>
         </div>
       </div>
     </section>
@@ -108,26 +107,23 @@ useStoreSeo({
       </div>
     </section>
 
-    <section class="finish block-space">
-      <h2>What will you design?</h2>
-      <NuxtLink to="/studio/" class="button button-primary">Open the 3D studio <span aria-hidden="true">→</span></NuxtLink>
-    </section>
+
   </div>
 </template>
 
 <style scoped>
-.home {color:#201a2b;--purple:#6126bf;--body:#5b5664;padding-bottom:clamp(3rem,6vw,5.5rem)}
+.home {color:#18181b;--purple:#6126bf;--body:#66666f;padding-bottom:clamp(3rem,6vw,5.5rem)}
 .home section {scroll-margin-top:2rem}
 .lead {display:grid;align-items:center;gap:2rem;padding:2.6rem 0 3.5rem}
 h1 {font-size:clamp(2.25rem,10.9vw,4.9rem);line-height:1.01;font-weight:760;letter-spacing:-.062em}
 h1 span {display:block;color:var(--purple)}
 p {line-height:1.62;color:var(--body)}
 .lead p,.bulk p {margin-top:1.2rem;font-size:clamp(1rem,1.45vw,1.16rem);max-width:29rem;text-wrap:pretty}
-.links,.heading,.finish {display:flex;gap:.85rem 1.5rem;align-items:center;flex-wrap:wrap}
+.links,.heading {display:flex;gap:.85rem 1.5rem;align-items:center;flex-wrap:wrap}
 .links {margin-top:1.7rem}
 .button,.more {min-height:3.15rem;gap:.7rem;display:inline-flex;align-items:center;font-size:1rem;font-weight:650}
 .button {padding-inline:1.4rem}
-.links span,.finish span {font-size:1.3rem;font-weight:400}
+.links span {font-size:1.3rem;font-weight:400}
 .more:hover {color:var(--purple);text-decoration:underline;text-underline-offset:5px}
 .heading {justify-content:space-between;gap:.55rem;margin-bottom:1.6rem}
 .heading p {font-size:.94rem}
@@ -139,7 +135,7 @@ ol {margin-top:2rem}
 li {border-top:1px solid #dcd6e6;padding-top:1.2rem}
 li span {display:block;color:var(--purple);font:700 1.1rem 'Bricolage Grotesque Variable',system-ui;margin-bottom:1rem}
 .gallery {grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(.6rem,1.6vw,1.4rem)}
-.gallery img,.bulk img {width:100%;height:auto;border-radius:1rem}
+.gallery img,.bulk img {width:100%;height:auto;border-radius:12px}
 .gallery img {aspect-ratio:3/4;object-fit:cover;background:#f5f3f6}
 .gallery img[src$="desk-calendar.webp"] {object-position:50% 70%}
 .gallery a,.gallery figure {border-radius:1rem;font-weight:600}
@@ -157,7 +153,6 @@ summary::-webkit-details-marker {display:none}
 summary::after {content:'+';line-height:1;color:var(--purple);font-size:1.5rem;font-weight:400}
 details[open] summary::after {content:'−'}
 details p {padding:0 1.5rem 1.4rem 0}
-.finish {border-radius:1.5rem;justify-content:space-between;padding:clamp(1.6rem,5vw,4rem);background:#f5f0fc;gap:1.8rem}
 @media(max-width:400px){
   .links {column-gap:1rem}
   .links .button,.links .more {font-size:.92rem;gap:.35rem}

@@ -2,11 +2,15 @@
 const menuOpen = ref(false)
 const route = useRoute()
 const home = computed(() => route.path === '/')
+const workspace = computed(()=>/^\/studio\/(name-keychain|clicker|print)\/?$/.test(route.path))
+function switchProduct(event:Event) {
+  const path = (event.target as HTMLSelectElement).value
+  return navigateTo(path === '/studio/print' ? path + '/?product=calendar' : path + '/')
+}
 const sections = [
   { label: 'Shop', to: '/#shop' },
   { label: 'How it works', to: '/#how-it-works' },
   { label: 'Gallery', to: '/#gallery' },
-  { label: 'Bulk orders', to: '/#bulk' },
   { label: 'FAQ', to: '/#faq' },
 ]
 const { count, storageError } = useStudioCart()
@@ -25,10 +29,23 @@ function dismissMenu() {
 </script>
 
 <template>
-  <header class="site-header" :class="{ storefront: home }" @keydown.esc="dismissMenu">
+  <header v-if="workspace" class="work-nav">
+    <NuxtLink to="/" class="studio-brand"><BrandLogo /></NuxtLink>
+    <select aria-label="Switch product" :value="route.path.replace(/\/$/,'')" @change="switchProduct">
+      <option value="/studio/name-keychain">Keychain</option>
+      <option value="/studio/clicker">Clicker</option>
+      <option value="/studio/print">Calendar</option>
+      <option value="/studio">All products</option>
+    </select>
+    <NuxtLink class="shop-link" to="/#shop">Shop</NuxtLink>
+    <NuxtLink class="bag" to="/cart/" :aria-label="'Cart ('+count+')'">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 7.5h15l1.2 13h-17zM8.5 10V6a3.5 3.5 0 0 1 7 0v4"/></svg>{{ count }}
+    </NuxtLink>
+  </header>
+  <header v-else class="site-header" :class="{ storefront: home }" @keydown.esc="dismissMenu">
     <div class="shell header-inner">
       <NuxtLink to="/" class="wordmark" @click="menuOpen = false">
-        <img src="/likhandicraft-logo.png" alt="Likhandicraft" width="1028" height="252">
+        <BrandLogo />
       </NuxtLink>
       <button
         ref="menuButton"

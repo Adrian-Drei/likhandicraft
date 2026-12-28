@@ -70,7 +70,7 @@ function download() {
     </div>
     <p v-else-if="!cart.length">Your cart is empty. <NuxtLink class="detail-link" to="/studio/">Create a design</NuxtLink></p>
     <template v-else>
-      <p class="my-4">Send your order to Likhandicraft for review. Prices are estimates. No payment is required.</p>
+      <p class="my-4">We’ll review your order first. No payment is due today.</p>
       <form class="grid md:grid-cols-2 gap-10 items-start" :inert="pending" @submit.prevent="submit">
         <div class="space-y-5 min-w-0">
           <h2 class="text-2xl">Delivery details</h2>
@@ -81,25 +81,25 @@ function download() {
           <label>Order notes (optional)<textarea v-model="customer.notes" rows="2" /></label>
           <fieldset>
             <legend class="font-bold mb-3">Shipping method</legend>
-            <label v-for="option in shipping" :key="option.id" class="flex gap-3 mb-3 items-center">
+            <label v-for="option in shipping" :key="option.id" class="flex gap-3 min-h-11 items-center">
               <input v-model="customer.delivery" type="radio" name="delivery" :value="option.id" class="w-5 h-5 accent-purple-800">
               {{ option.name }} · {{ pesos(option.fee) }}
             </label>
           </fieldset>
         </div>
-        <div class="min-w-0 border rounded-2xl p-5">
+        <div class="min-w-0 bg-[#f7f7f8] rounded-xl p-5">
           <h2 class="text-2xl">Order summary</h2>
           <CartItem v-for="line in cart" :key="line.id" :line="line" />
           <dl class="my-5 space-y-2" aria-live="polite">
             <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ pesos(subtotal) }}</dd></div>
             <div class="flex justify-between"><dt>Shipping</dt><dd>{{ pesos(delivery.fee) }}</dd></div>
-            <div class="flex justify-between font-bold text-lg"><dt>Estimated total</dt><dd>{{ pesos(total) }}</dd></div>
+            <div class="flex justify-between font-bold text-xl border-t pt-4"><dt>Estimated total</dt><dd>{{ pesos(total) }}</dd></div>
           </dl>
           <p v-if="invalid" role="alert">Please edit the invalid designs in your cart.</p>
           <p v-if="error" role="alert" class="mb-3 text-red-800">{{ error }}</p>
           <button class="button button-primary w-full" :disabled="invalid || pending">{{ pending ? 'Sending…' : 'Submit order for review' }}</button>
-          <button type="button" class="detail-link mt-4" :disabled="invalid" @click="download">Download order summary</button>
-          <p class="sample-note">The JSON file includes your contact details and customizations. It stays on your device. Downloading it does not submit an order.</p>
+          <button type="button" class="detail-link mt-4 text-sm" :disabled="invalid" @click="download">Download order summary</button>
+          <p class="sample-note">Includes contact details and designs. Saves locally without submitting.</p>
         </div>
       </form>
     </template>
@@ -108,5 +108,6 @@ function download() {
 
 <style scoped>
 label:not(.flex) { display: block; font-weight: 650; }
-input:not([type=radio]), textarea, select { display: block; width: 100%; margin-top: .4rem; padding: .65rem; border: 1px solid #c7bcd2; border-radius: .6rem; font-weight: normal; }
+input:not([type=radio]), textarea, select { display: block; width: 100%; margin-top: .4rem; padding: .65rem; border: 1px solid #d6d6dd; border-radius: .6rem; font-weight: normal; }
+input:user-invalid, textarea:user-invalid {border-color:#b42318}
 </style>

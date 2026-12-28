@@ -9,8 +9,8 @@ useStoreSeo({
 
 <template>
   <section class="shell py-10">
-    <h1 class="text-4xl">Likhandicraft Studio</h1>
-    <p class="mt-3 mb-7">Choose a product to explore in 3D. Prices are sample estimates.</p>
+    <h1 class="text-4xl">Choose your product</h1>
+    <p class="mt-3 mb-7">Customize in 3D and see your estimated price as you go.</p>
     <StudioCatalog />
     <NuxtLink class="detail-link mt-6 inline-block" to="/studio/print/?product=calendar">Calendar stand and ring settings</NuxtLink>
   </section>

@@ -1,18 +1,50 @@
 <script setup lang="ts">
 import { sampleImage, type PreviewConfig, type StudioProduct } from '~/data/studio'
 import { createScene, type View } from '~/studio/scene'
+import { clickSound } from '~/studio/interaction'
 import { nameError } from '~/data/keychain'
 
-const props = defineProps<{ item: StudioProduct, config: PreviewConfig, review?: boolean, parts?: import('~/studio/printPreview').PrintPart[], productName?: string }>()
+const props = defineProps<{ item: StudioProduct, config: PreviewConfig, review?: boolean, interactive?: boolean, parts?: import('~/studio/printPreview').PrintPart[], productName?: string }>()
 const emit = defineEmits<{ select: [index: number], snapshot: [value: string] }>()
+const modes = ['Edit','Try','Parts'] as const
+const mode = ref<typeof modes[number]>('Edit')
+const sound = ref(false)
+const audioFailed = ref(false)
+let audio: AudioContext | undefined
+function toggleSound() {
+  if (sound.value) { sound.value=false; return }
+  try {
+    audio ??= new AudioContext()
+    sound.value=true
+    audioFailed.value=false
+    audio.resume().catch(()=>{sound.value=false;audioFailed.value=true})
+  } catch {audioFailed.value=true}
+}
+function changeMode(next:typeof modes[number]) {
+  mode.value=next
+  spin(false)
+  scene?.interaction(next)
+  scene?.select(next==='Edit' ? props.config.board!.selected : -1)
+}
+function press(index:number) {
+  if (mode.value!=='Try') return
+  scene?.press(index)
+  if (sound.value && audio) clickSound(audio)
+}
 let pointer: PointerEvent | undefined
 function startPick(event: PointerEvent) {
+  if (mode.value==='Try' && event.button===0) {
+    pointer=undefined
+    const index = scene?.pick(event.clientX,event.clientY)
+    if (index !== undefined) press(index)
+    return
+  }
   pointer = event.isPrimary && event.button === 0 ? event : undefined
 }
 function endPick(event: PointerEvent) {
   const start = pointer
   pointer = undefined
-  if (!props.config.board || start?.pointerId !== event.pointerId ||
+  if (mode.value!=='Edit' || !props.config.board || start?.pointerId !== event.pointerId ||
     Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > 5) return
   const index = scene?.pick(event.clientX, event.clientY)
   if (index !== undefined) emit('select', index)
@@ -52,13 +84,14 @@ async function refresh() {
     const result = await scene?.update(props.config, props.parts)
     if (token !== revision || !result) return
     if (!props.parts) scene?.color(props.config.color, props.config.design?.ink)
+    if (!props.parts && props.config.board) scene?.keyColors(props.config.board)
     if (props.review) {
       scene?.select(-1)
       emit('snapshot', scene?.snapshot() ?? '')
     } else if (props.parts) {
       dimensions.value = 'Print plate | ' + result.width.toFixed(1) + ' × ' + result.height.toFixed(1) + ' mm'
     } else if (props.config.board) {
-      scene?.select(props.config.board.selected)
+      scene?.select(mode.value==='Edit'?props.config.board.selected:-1)
       dimensions.value = props.config.board.selected < 0 ? props.config.board.rows * props.config.board.columns + ' keys' : 'Key ' + (props.config.board.selected + 1)
     } else if (props.config.design) {
       dimensions.value = result.width.toFixed(1) + ' × ' + result.height.toFixed(1) + ' mm'
@@ -102,19 +135,25 @@ onMounted(() => {
 watch(() => props.parts, refresh)
 watch(() => props.config.board?.selected, index => {
   if (index === undefined) return
-  scene?.select(index)
+  scene?.select(mode.value==='Edit'?index:-1)
   dimensions.value = 'Key ' + (index + 1)
 })
 watch(() => {
   const board = props.config.board
   return [props.config.depthMm, props.config.targetLength, props.config.design?.text, props.config.design?.font,
-    board?.rows, board?.columns, board?.loop, board?.keys]
+    board?.rows, board?.columns, board?.loop,
+    board?.keys.slice(0,board.rows*board.columns).map(k=>[k.mode,k.text,k.font,k.motif])]
 }, () => {
   clearTimeout(timer)
   timer = setTimeout(refresh, 80)
 }, { deep: true })
+watch(() => props.config.board?.keys.map(k=>[k.color,k.ink,k.accent]), () => {
+  if (!props.parts && props.config.board) scene?.keyColors(props.config.board)
+})
 watch(() => [props.config.color, props.config.design?.ink] as const, ([color, ink]) => scene?.color(color, ink))
 onBeforeUnmount(() => {
+  revision++
+  void audio?.close()
   clearTimeout(timer)
   document.removeEventListener('fullscreenchange', fullscreenChanged)
   scene?.dispose()
@@ -128,13 +167,9 @@ onBeforeUnmount(() => {
       <p role="status">3D preview unavailable. {{ parts ? 'Enable WebGL to view this model.' : 'Showing a catalog sample.' }}</p>
     </template>
     <template v-else>
-      <div class="tools">
-        <select aria-label="Camera view" value="" @change="preset(($event.target as HTMLSelectElement).value as View); ($event.target as HTMLSelectElement).value = ''">
-          <option value="" disabled>Views</option>
-          <option v-for="view in views" :key="view">{{ view }}</option>
-        </select>
-        <button @click="preset('Perspective')">Reset</button>
-        <button :aria-pressed="spinning" @click="spin(!spinning)">Auto-rotate</button>
+      <div v-if="interactive && config.board" class="modes" role="group" aria-label="Clicker preview mode">
+        <button v-for="option in modes" :key="option" :aria-pressed="option===mode" @click="changeMode(option)">{{ option }}</button>
+        <button v-if="mode==='Try'" :aria-pressed="sound" @click="toggleSound">{{ sound?'Mute':'Sound' }}</button>
       </div>
       <canvas ref="canvas" class="w-full h-full min-h-0" role="img"
         @pointerdown="startPick" @pointerup="endPick" @pointercancel="pointer = undefined"
@@ -142,34 +177,64 @@ onBeforeUnmount(() => {
         @webglcontextlost="fallback" />
       <p v-if="loading" role="status" class="absolute inset-x-0 top-1/2">Loading 3D preview…</p>
       <p v-if="message" role="status" class="absolute bottom-14 inset-x-2 rounded bg-white text-sm text-red-800">{{ message }}</p>
-      <button v-if="config.design && !review" class="scale-toggle" :aria-pressed="showHand" @click="toggleHand">
-        Hand for scale<span v-if="showHand"> · 17 cm</span>
-      </button>
     </template>
-    <div class="tools">
-      <template v-if="!failed">
-        <button aria-label="Zoom out" @click="scene?.zoom(1.2)">−</button>
-        <button aria-label="Zoom in" @click="scene?.zoom(1 / 1.2)">+</button>
-        <span class="text-xs font-normal">{{ dimensions || 'Drag to rotate' }}</span>
-      </template>
-      <button v-if="expanded || !failed" class="ml-auto" @click="fullscreen">{{ expanded ? 'Exit fullscreen' : 'Fullscreen' }}</button>
+    <div v-if="!failed" class="tools" role="group" aria-label="3D preview controls">
+      <label title="Camera view">
+        <svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>
+        <select aria-label="Camera view" value="" @change="preset(($event.target as HTMLSelectElement).value as View); ($event.target as HTMLSelectElement).value = ''">
+          <option value="" disabled>Views</option><option v-for="v in views" :key="v">{{ v }}</option>
+        </select>
+      </label>
+      <button title="Reset view" aria-label="Reset view" @click="preset('Perspective')"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 9a8.5 8.5 0 1 1 0 6"/></svg></button>
+      <button :disabled="mode==='Try'" title="Auto-rotate" aria-label="Auto-rotate" :aria-pressed="spinning" @click="spin(!spinning)"><svg viewBox="0 0 24 24"><path d="M9 7C-1 8-1 17 12 17s13-9 3-10M8 13l4 4-4 4"/></svg></button>
+      <button v-if="config.design && !review" title="Hand for scale · 17 cm" aria-label="Hand for scale · 17 cm" :aria-pressed="showHand" @click="toggleHand"><svg viewBox="0 0 24 24"><path d="M7 13V6a1.6 1.6 0 0 1 3.2 0v5-7a1.6 1.6 0 0 1 3.2 0v7-5a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v6a7 7 0 0 1-12.6 4L3 13q-1-4 4 0Z"/></svg></button>
+      <button aria-label="Zoom out" title="Zoom out" @click="scene?.zoom(1.2)">−</button>
+      <button aria-label="Zoom in" title="Zoom in" @click="scene?.zoom(1 / 1.2)">+</button>
+      <button :aria-label="expanded?'Exit fullscreen':'Fullscreen'" title="Fullscreen" @click="fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
     </div>
+    <button v-else-if="expanded" @click="fullscreen">Exit fullscreen</button>
+    <div v-if="!failed && mode!=='Edit'" class="mode-tip">
+      <template v-if="mode==='Try'">
+        <button @click="press(config.board!.selected)">Press key {{ config.board!.selected+1 }}</button>
+        <span v-if="audioFailed">Sound unavailable</span>
+      </template>
+      <span v-else>Keycaps · Switches · Base</span>
+    </div>
+    <span v-if="!failed && mode==='Edit'" class="dims">{{ dimensions }}{{ showHand?' · 17 cm hand':'' }}</span>
+    <span v-if="!loading && !failed && !review && mode==='Edit'" class="hint">Drag to rotate</span>
   </div>
 </template>
-
 <style scoped>
-.viewer { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; position: relative; background: #f6f5f8; border-radius: inherit; text-align: center; }
-.viewer:has(img) { display: flex; flex-direction: column; justify-content: center; }
-.expanded { position: fixed; inset: 0; z-index: 10; border-radius: 0; }
-.tools { display: flex; align-items: center; gap: .4rem; padding: .45rem; font-size: .875rem; font-weight: 650; }
-.scale-toggle { position: absolute; right: .45rem; top: .45rem; font-size: .85rem; font-weight: 650; }
-@media(max-width: 600px) {
-  .viewer:has(.scale-toggle) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
-  .scale-toggle { position: static; grid-row: 2; justify-self: start; margin-left: .45rem; min-height: 30px; padding: .25rem .5rem; }
+.viewer {height:100%;position:relative;background:#f5f5f7;display:grid;grid-template: minmax(0,1fr) auto / minmax(0,1fr);justify-items:center;text-align:center;border-radius:inherit}
+.viewer:has(img){display:flex;flex-direction:column;justify-content:center}
+.viewer.expanded {position:fixed;inset:0;z-index:20;height:100dvh}
+.tools {display:flex;max-width:100%;flex-wrap:wrap;justify-content:center;background:white;border-radius:12px;margin-bottom:clamp(8px,2vh,24px);box-shadow:0 1px 5px #0001}
+.tools>* {height:44px;width:44px;display:grid;place-items:center;position:relative;font-size:21px;border-radius:9px}
+.tools svg {width:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tools select {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.tools label:focus-within {outline:2px solid var(--purple)}
+.tools>*:hover,.tools [aria-pressed=true]{background:#eee9f8;color:var(--purple)}
+.dims,.hint {position:absolute;top:12px;font-size:13px;color:#595961;pointer-events:none}
+.dims {left:16px}
+.hint {right:16px;animation:fade .2s 3s forwards}
+@keyframes fade {to{opacity:0}}
+canvas {cursor:grab;touch-action:none}
+canvas:active {cursor:grabbing}
+@media(max-width:360px){.tools{max-width:100%;flex-wrap:wrap}.viewer:not(.expanded) .hint{display:none}}
+@media(max-width:500px){.tools {margin-bottom:6px}.tools>*{width:44px}.dims,.hint{font-size:11px;top:5px}}
+@media(prefers-reduced-motion:reduce),(max-height:540px){.hint{display:none}}
+.viewer:has(.modes){grid-template-rows:auto minmax(0,1fr) auto}
+.modes {display:flex;background:white;border-radius:10px;margin-top:12px;font-size:14px}
+.modes button,.mode-tip button {min-height:44px;padding:0 14px;border-radius:9px;font-weight:550}
+.modes [aria-pressed=true]{color:var(--purple);background:#ebe5f7}
+.mode-tip {position:absolute;top:62px;color:var(--muted);font-size:13px}
+.mode-tip button {text-decoration:underline;color:var(--purple)}
+.tools button:disabled{opacity:.35}
+@media(max-width:899px){
+  .viewer:has(.modes) .hint,.viewer:has(.modes) .dims{display:none}
+  .modes{margin-top:4px}
+  .modes button{padding:0 10px}
+  .mode-tip{top:48px;left:8px;font-size:11px;pointer-events:none}
+  .mode-tip button{pointer-events:auto;padding:0 4px}
 }
-button, select { background: white; border-radius: .6rem; min-width: 42px; min-height: 40px; padding: .4rem .6rem; }
-button:hover, select:hover { background: var(--lavender); }
-button[aria-pressed=true] { background: var(--purple); color: white; }
-canvas { cursor: grab; }
-canvas:active { cursor: grabbing; }
 </style>

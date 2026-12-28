@@ -121,10 +121,11 @@ export async function clicker(group: Group, board: Clicker, depth: number, tint:
     part.userData.purchased = true
     part.visible = false
     part.position.y = floor + switchHeight / 2
-    const top = new Mesh(cap, plastic(key.color))
+    const top = new Mesh(cap, makePlastic(key.color))
     top.name = 'Keycap'
     top.position.y = depth - inset + capHeight / 2
     top.userData.keyIndex = index
+    top.userData.finish = 'color'
     const marker = new Mesh(cap, focus)
     marker.name = 'Selection'
     marker.userData.selection = index
@@ -133,11 +134,12 @@ export async function clicker(group: Group, board: Clicker, depth: number, tint:
     marker.scale.set(1.065, 1.11, 1.065)
     marker.visible = board.selected === index
     assembly.add(seat, part, top, marker)
-    for (const { geometry, color } of await decoration(key)) {
-      const art = new Mesh(geometry, plastic(color))
+    for (const [layer, { geometry, color }] of (await decoration(key)).entries()) {
+      const art = new Mesh(geometry, makePlastic(color))
       art.name = 'Decoration'
       art.position.y = depth - inset + capHeight
       art.userData.keyIndex = index
+      art.userData.finish = layer ? 'accent' : 'ink'
       assembly.add(art)
     }
   }
