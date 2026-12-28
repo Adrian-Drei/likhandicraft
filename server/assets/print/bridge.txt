@@ -1,0 +1,54 @@
+// Headless adapter. The sandbox only computes geometry and handles authorized exports.
+const field = id => document.getElementById(id)
+function sendProject(bytes,name) {
+  parent.postMessage({kind:'project', bytes,name}, '*')
+}
+function assign(values) {
+  for(const [id,value] of Object.entries(values)) {
+    const node=field(id)
+    if(!node) continue
+    if(node.type==='checkbox') node.checked=value
+    else node.value=String(value)
+  }
+}
+function keychains(rows,exporting) {
+  listBox.replaceChildren()
+  for (const row of rows) {
+    addRow(row.name)
+    const input=listBox.lastElementChild.querySelector('.entry input')
+    const settings=input.settings()
+    for(const [id,value] of Object.entries(row.settings)) {
+      settings[id].value=value
+      settings[id].oninput()
+    }
+  }
+  update()
+  if (save.disabled) throw Error(info.textContent || 'Enter a name.')
+  if(exporting) {
+    save.click()
+    if(!field('downloadReason').hidden) throw Error(field('downloadReason').textContent)
+    return
+  }
+  const result=[]
+  let y=0
+  for(const row of batch) {
+    const [x,b,r,t]=bounds(row.parts[0])
+    row.parts.forEach((paths,i)=>result.push({paths,color:row.colors[i],x:-x,y:y-b,
+      z:i?(row.flat?3:2.8):0,depth:i?(row.flat?.02:1.2):(row.flat?3:2.8)}))
+    y+=t-b+6
+  }
+  return result
+}
+addEventListener('message', event=>{
+  if(event.source!==parent)return
+  const {values,rows,keys,product,action,revision}=event.data
+  try {
+    assign(values)
+    if(action==='board')return field('boardSave').click()
+    const exporting=action==='export'
+    const parts=product==='calendar'?calendarModel(exporting):
+      product==='clicker'?clickModel(rows,keys,exporting):keychains(rows,exporting)
+    if(!exporting)parent.postMessage({kind:'geometry',revision,parts},'*')
+  } catch(error) { parent.postMessage({kind:'problem',revision,message:String(error.message||error)},'*') }
+})
+parent.postMessage({kind:'ready'},'*')

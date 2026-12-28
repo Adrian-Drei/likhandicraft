@@ -3,7 +3,7 @@ import { sampleImage, type PreviewConfig, type StudioProduct } from '~/data/stud
 import { createScene, type View } from '~/studio/scene'
 import { nameError } from '~/data/keychain'
 
-const props = defineProps<{ item: StudioProduct, config: PreviewConfig, review?: boolean }>()
+const props = defineProps<{ item: StudioProduct, config: PreviewConfig, review?: boolean, parts?: import('~/studio/printPreview').PrintPart[], productName?: string }>()
 const emit = defineEmits<{ select: [index: number], snapshot: [value: string] }>()
 let pointer: PointerEvent | undefined
 function startPick(event: PointerEvent) {
@@ -49,15 +49,17 @@ async function refresh() {
     return
   }
   try {
-    const result = await scene?.update(props.config)
+    const result = await scene?.update(props.config, props.parts)
     if (token !== revision || !result) return
-    scene?.color(props.config.color, props.config.design?.ink)
+    if (!props.parts) scene?.color(props.config.color, props.config.design?.ink)
     if (props.review) {
       scene?.select(-1)
       emit('snapshot', scene?.snapshot() ?? '')
+    } else if (props.parts) {
+      dimensions.value = 'Print plate | ' + result.width.toFixed(1) + ' × ' + result.height.toFixed(1) + ' mm'
     } else if (props.config.board) {
       scene?.select(props.config.board.selected)
-      dimensions.value = 'Key ' + (props.config.board.selected + 1)
+      dimensions.value = props.config.board.selected < 0 ? props.config.board.rows * props.config.board.columns + ' keys' : 'Key ' + (props.config.board.selected + 1)
     } else if (props.config.design) {
       dimensions.value = result.width.toFixed(1) + ' × ' + result.height.toFixed(1) + ' mm'
       if (result.thin) message.value = 'Fine details may be too thin. Try a shorter name or bolder font.'
@@ -97,6 +99,7 @@ onMounted(() => {
     fallback()
   }
 })
+watch(() => props.parts, refresh)
 watch(() => props.config.board?.selected, index => {
   if (index === undefined) return
   scene?.select(index)
@@ -121,8 +124,8 @@ onBeforeUnmount(() => {
 <template>
   <div ref="panel" class="viewer" :class="{ expanded }" @keydown.esc="expanded = false">
     <template v-if="failed">
-      <img class="max-h-[65%] mx-auto" :src="sampleImage(item).src" :alt="sampleImage(item).alt">
-      <p role="status">3D preview unavailable. Showing a catalog sample.</p>
+      <img v-if="!parts" class="max-h-[65%] mx-auto" :src="sampleImage(item).src" :alt="sampleImage(item).alt">
+      <p role="status">3D preview unavailable. {{ parts ? 'Enable WebGL to view this model.' : 'Showing a catalog sample.' }}</p>
     </template>
     <template v-else>
       <div class="tools">
@@ -135,7 +138,7 @@ onBeforeUnmount(() => {
       </div>
       <canvas ref="canvas" class="w-full h-full min-h-0" role="img"
         @pointerdown="startPick" @pointerup="endPick" @pointercancel="pointer = undefined"
-        :aria-label="item.name + ' ' + (config.design?.text || '') + '. Drag to rotate, scroll or pinch to zoom.'"
+        :aria-label="(productName || item.name + ' ' + (config.design?.text || '')) + '. Drag to rotate, scroll or pinch to zoom.'"
         @webglcontextlost="fallback" />
       <p v-if="loading" role="status" class="absolute inset-x-0 top-1/2">Loading 3D preview…</p>
       <p v-if="message" role="status" class="absolute bottom-14 inset-x-2 rounded bg-white text-sm text-red-800">{{ message }}</p>

@@ -1,0 +1,17 @@
+window.calendarModel=exporting=>{
+  const o=settings()
+  if(exporting){
+    $('calInfo').textContent=''
+    $('calSave').click()
+    if($('calInfo').textContent)throw Error($('calInfo').textContent)
+    return
+  }
+  window.previewMesh=true
+  try {
+    const parts=[{mesh:stand(o),color:o.color}]
+    if(o.style==='raised'&&o.paths.length) parts.push({mesh:raisedText(o),color:o.ink})
+    const loop=ring(o)
+    for(let i=0;i<o.n;i++)parts.push({mesh:loop,color:o.color,x:o.w/2+(i-(o.n-1)/2)*(2*o.ro+4),y:o.d+o.ro+6})
+    return parts
+  } finally {window.previewMesh=false}
+}

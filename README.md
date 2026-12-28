@@ -1,17 +1,19 @@
 # Likhandicraft
 
-A Filipino custom 3D printing storefront built with Nuxt 3, TypeScript, and Tailwind CSS. The two-product storefront uses Nuxt server routes for order intake and admin access.
+A Filipino custom 3D printing storefront built with Nuxt 3, TypeScript, and Tailwind CSS. The two-product storefront uses Nuxt for pricing and Laravel 12 for order storage and admin access.
 
 ## Local setup
 
-Use Node.js 22.22 or newer.
+Use Node 22.22+, Composer and PHP 8.2+ with PDO MySQL and MySQL 8. Create a likhandicraft database and dedicated account, then set the DB_* fields in backend/.env. For a fresh checkout, copy the root and backend .env.example files to .env in their respective directories. Generate a random 32-byte hex secret and set it as NUXT_ORDERS_SERVICE_KEY in the root and ORDERS_SERVICE_KEY in backend/.env. Set a separate random ADMIN_PASSWORD of at least 24 characters in backend/.env.
 
-```sh
-npm ci
-npm run dev
-```
+    npm ci
+    cd backend
+    composer install
+    php artisan key:generate
+    php artisan migrate
+    php artisan serve --host=127.0.0.1 --port=8000
 
-Copy `.env.example` to `.env` on a new installation. Set NUXT_ADMIN_PASSWORD to a long random value (at least 24 characters). Keep this file and the order storage outside any public static hosting. Do not commit either.
+Start npm run dev from the repository root in a second terminal. After building Nuxt run node --test tests/orders.integration.mjs with PHP on PATH. This uses temporary credentials and an isolated SQLite test database (requires PDO SQLite). Run php vendor/bin/phpunit from backend for Laravel tests.
 
 ## Catalog
 
@@ -31,13 +33,17 @@ npm run build
 npm start
 ```
 
-Use Node 24 with persistent storage for the local server. The checkout posts to `/api/orders`. The server verifies items and recalculates the estimate before saving an unpaid order. Open `/admin/` and sign in with the server password to review customer details, change status and download one project per design. No payment or printer commands are sent. The static generate command cannot run these endpoints.
+Use Node 24 with persistent storage for the local server. The checkout posts to `/api/orders`. The server verifies items and recalculates the estimate before saving an unpaid order. Open `/admin/` and register with the ADMIN_PASSWORD invite code from backend/.env, then sign in with your email and personal password to review customer details, change status and download one project per design. Each account has one active session lasting up to eight hours. Signing out or signing in again revokes the previous token. No payment or printer commands are sent. The static generate command cannot run these endpoints.
 
-Local Node installations write order records under `.data/orders` with private permissions. Serve only through Nuxt. Back up records, restrict access to contact details, use HTTPS, and set a retention schedule. Before accepting public traffic configure rate limiting on the order endpoint.
+Laravel stores orders in the likhandicraft MySQL database. Back up the database. Existing JSON or Redis orders require a separate import. Nuxt validates designs and computes prices before sending orders over a private authenticated connection. Laravel validates totals, saves orders, checks admin credentials and handles status changes.
 
-On Vercel use the Nuxt framework preset and the server build. Set NUXT_ADMIN_PASSWORD, NUXT_ORDERS_REDIS_URL and NUXT_ORDERS_REDIS_TOKEN in the deployment environment. Supply the REST endpoint and write token of a private, persistent Upstash Redis database with eviction disabled. Use separate databases per environment. Missing credentials disable orders on Vercel. Rotating the admin password invalidates access on the next request.
+Deploy Laravel separately with persistent storage, APP_DEBUG=false and only backend/public exposed. Set NUXT_ORDERS_API to the Laravel origin using HTTPS across hosts. Configure the matching service keys and admin password on the respective servers. Run migrations, limit public request rates and restrict access to customer data. A Vercel Nuxt deployment still needs a separate Laravel host.
 
 ## Manufacturing exports
+
+Open /studio/print/ to preview the supplied keychain, clicker and calendar designs. Sign in at /admin/ and follow Print Studio for direct 3MF downloads. The server keeps the original board and export handlers in server/assets/print/exports.txt. The related template in studio.txt contains the local libraries, fonts, artwork and licenses. Its sandboxed preview sends project bytes to the storefront for a session check and download. Sessions use an eight-hour HTTP-only cookie scoped to /api/admin.
+
+Print Studio keeps the supplied batch settings and print profiles, including keychain Arachne walls with ironing off. At 73% taper, try 10 mm lettering if a glyph exceeds the cap. The supplied calendar board downloads separately from the stand and rings. These tools are independent of the priced checkout. The two regular 3D customizers also support direct admin downloads using the order profiles below.
 
 The admin builds 3MF files on demand, using Manifold solids and the shared outlines and design settings. Each file is one unit. Set the quantity in Bambu Studio. Open it as a project and confirm the installed P2S 0.4 mm profile, PLA slots, flush volumes and sliced toolpaths before printing. The keychain uses 0.20 mm layers, three Arachne walls and top ironing on raised text only. Review thin strokes. Clicker shells, bridge spans, supports and cross-stem clearances are prototypes. Test their fit with your actual switches. Purchased switches are excluded. Never send the test slice directly to a printer.
 

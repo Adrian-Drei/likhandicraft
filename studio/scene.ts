@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { buildSample, disposeModel } from './models'
 import { setFinish } from './materials'
 import { scaleHand } from './hand'
+import { buildPrintPreview, type PrintPart } from './printPreview'
 import type { PreviewConfig, StudioProduct } from '~/data/studio'
 
 const directions = {
@@ -102,7 +103,7 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
     if (item.id === 'name-keychain') {
       // Fit the long name to the canvas width while leaving room for tall initials.
       distance = Math.max(radius * 1.85, Math.max(radius / camera.aspect, faceHeight / 2) * 1.25 / tangent)
-      if (hand?.visible) distance = Math.max(110 / camera.aspect, 76) / tangent + 20
+      if (hand?.visible) distance = Math.max(110 / camera.aspect, 76, (caseSize.x / 2 + 32) / camera.aspect, faceHeight / 2 + 30) / tangent + 20
     }
     controls.minDistance = radius * 1.06
     controls.maxDistance = Math.max(distance * 3, radius * 12)
@@ -150,9 +151,9 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
       })
       invalidate()
     },
-    async update(config: PreviewConfig) {
+    async update(config: PreviewConfig, parts?: PrintPart[]) {
       const token = ++revision
-      const next = await buildSample(item, config)
+      const next = parts ? buildPrintPreview(parts) : await buildSample(item, config)
       if (token !== revision) return disposeModel(next.group)
       if (sample) {
         scene.remove(sample.group)
@@ -173,7 +174,7 @@ export function createScene(canvas: HTMLCanvasElement, item: StudioProduct) {
       floor.position.y = next.group.position.y - .05
       if (hand) hand.position.y = floor.position.y
       scene.add(next.group)
-      if (token === 1 || (!hand?.visible && (Math.abs(previousRadius - radius) > 2 || Math.abs(previousHeight - faceHeight) > 2))) fit()
+      if (token === 1 || ((parts || !hand?.visible) && (Math.abs(previousRadius - radius) > 2 || Math.abs(previousHeight - faceHeight) > 2))) fit()
       else invalidate()
       return { width: size.x, height: size.z, thin: next.thin }
     },

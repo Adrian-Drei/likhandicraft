@@ -12,5 +12,6 @@ useStoreSeo({
     <h1 class="text-4xl">Likhandicraft Studio</h1>
     <p class="mt-3 mb-7">Choose a product to explore in 3D. Prices are sample estimates.</p>
     <StudioCatalog />
+    <NuxtLink class="detail-link mt-6 inline-block" to="/studio/print/?product=calendar">Calendar stand and ring settings</NuxtLink>
   </section>
 </template>

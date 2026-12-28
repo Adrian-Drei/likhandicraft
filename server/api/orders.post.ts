@@ -31,8 +31,5 @@ export default defineEventHandler(async event => {
   if (total !== body.expectedTotal)
     throw createError({ statusCode: 409, statusMessage: 'Estimate changed. Refresh checkout.' })
   const id = createHash('sha256').update(JSON.stringify([body.requestId, customer, items])).digest('hex').slice(0, 24)
-  await orderStore(event).submit({
-    id, created: new Date().toISOString(), status: 'Pending review', customer, items, shipping: method.fee, total,
-  })
-  return { id }
+  return ordersApi<{ id: string }>(event, 'POST', { id, customer, items, shipping: method.fee, total })
 })

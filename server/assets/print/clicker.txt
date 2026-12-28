@@ -1,0 +1,42 @@
+window.clickModel=(rows,keys,exporting)=>{
+  batchRows=rows
+  overrides={}
+  for(const k of Object.keys(letterOverrides))delete letterOverrides[k]
+  if(!wavy())keys.forEach((k,i)=>{
+    overrides[i]=[k.cap||$c('ckCap').value,k.ink||$c('ckInk').value]
+    letterOverrides[i]={}
+    if(k.font!=null&&k.font!=='')letterOverrides[i].font=+k.font
+    if(k.size)letterOverrides[i].size=+k.size
+  })
+  if(exporting){
+    $c('ckError').textContent=''
+    $c('ckSave').click()
+    const msg=$c('ckError').textContent
+    if(msg.startsWith('Export failed'))throw Error(msg)
+    return
+  }
+  const names=wavy()?(rows.length?rows.map(r=>r.name):[word()]):chars()
+  const cols=wavy()?1:moduleColumns()
+  const result=[],capMesh=shapedCap(),flush=$c('ckPrintStyle').value==='flush'
+  const deck=wavy()?thickerDeck(wavySolidDeck):shape()==='square'?squareSolidDeck:slimSocket()
+  const seats=wavy()?compactMesh(wavyCentralSocket()):null
+  names.forEach((text,i)=>{
+    const x=i%cols*26.3,y=-Math.floor(i/cols)*26.3
+    const color=rows[i]?.base||$c('ckBase').value
+    const [cap,ink]=wavy()?[rows[i]?.cap||$c('ckCap').value,rows[i]?.ink||$c('ckInk').value]:colors(i)
+    result.push({mesh:deck,x,y,color})
+    if(wavy())result.push({mesh:seats,x,y,color})
+    else {
+      const sides=[i%cols>0,i%cols<cols-1&&i+1<names.length,i+cols<names.length,i>=cols]
+      result.push({mesh:boxSleeve(...sides),x,y,color})
+      if(shape()!=='square')result.push({mesh:boxSleeve(...sides,true),x,y,color})
+      if(shape()==='round'){
+        if(i%cols)result.push({mesh:roundBridge(),x:x-13.15,y,color})
+        if(i>=cols)result.push({mesh:roundBridge(true),x,y:y+13.15,color})
+      }
+    }
+    result.push({mesh:capMesh,x,y,z:17,color:cap,key:i})
+    if(text)result.push({paths:outline(text,i),x,y,z:20.25,depth:flush?.025:1.18,color:ink,key:i})
+  })
+  return result
+}

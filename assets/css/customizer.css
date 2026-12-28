@@ -1,0 +1,11 @@
+
+.customizer { display: grid; grid-template-columns: 1.6fr 1fr; gap: 4%; align-items: start; }
+.customizer > .preview { position: sticky; min-width: 0; top: 1rem; height: clamp(24rem, 70dvh, 42rem); background: #f6f5f8; border-radius: 1rem; z-index: 1; }
+.customizer .summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; position: sticky; bottom: 0; background: white; padding: 1rem 0; margin-top: 2rem; border-top: 1px solid var(--border); }
+@media(max-width: 840px) {
+  .customizer { display: block; }
+  .customizer > .preview { top: 0; height: clamp(15rem, 43dvh, 26rem); margin-bottom: 1.5rem; }
+  .customizer .summary { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+}
+@media(max-height: 550px) { .customizer > .preview { position: relative; top: 0; } }
+
